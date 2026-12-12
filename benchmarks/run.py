@@ -1,5 +1,6 @@
 """Time the source compiler, ethics analyzer and MCP scanner."""
 
+import argparse
 import io
 import json
 import math
@@ -57,19 +58,45 @@ def scan_manifest(path):
         raise RuntimeError(f"MCP benchmark scan failed (exit {status}): {detail}")
 
 
+def compare(result, baseline):
+    keys = ("schema", "workload", "python", "platform")
+    mismatches = [key for key in keys if result.get(key) != baseline.get(key)]
+    if mismatches:
+        return {"comparable": False, "different_fields": mismatches}
+    changes = {}
+    for name in ("compile", "ethical_analysis", "mcp_scan"):
+        changes[name] = {}
+        for metric in ("median_ms", "p95_ms"):
+            old = baseline[name][metric]
+            if old <= 0 or baseline[name]["rounds"] != result[name]["rounds"]:
+                return {"comparable": False, "different_fields": [name]}
+            changes[name][metric] = round(100 * (result[name][metric] - old) / old, 2)
+    return {"comparable": True, "change_percent": changes}
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--baseline", type=Path)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
         manifest = Path(directory) / "manifest.json"
         manifest.write_text(json.dumps(MCP), encoding="utf-8")
         result = {
             "schema": "yadro-benchmark-1.0",
+            "workload": "compiler-ethics-mcp-v2",
             "python": platform.python_version(),
             "platform": platform.platform(),
             "compile": measure(lambda: compile(SOURCE), 40),
             "ethical_analysis": measure(analyze, 80),
             "mcp_scan": measure(lambda: scan_manifest(manifest), 120),
         }
-    print(json.dumps(result, indent=2, sort_keys=True))
+    if args.baseline:
+        result["comparison"] = compare(result, json.loads(args.baseline.read_text(encoding="utf-8")))
+    encoded = json.dumps(result, indent=2, sort_keys=True)
+    if args.output:
+        args.output.write_text(encoded + "\n", encoding="utf-8")
+    print(encoded)
 
 
 if __name__ == "__main__":

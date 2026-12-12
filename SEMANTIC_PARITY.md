@@ -33,3 +33,5 @@ python -m unittest tests.test_semantic_parity tests.test_semantic_workflow -v
 5. Merge the reciprocal pins and run each workflow manually once. A later counterpart-only commit may make freshness warn again without invalidating the reviewed snapshot pair.
 
 Never replace the immutable counterpart ref with a moving branch in `snapshot-parity`.
+
+For two candidate commits, run `python tools/check_candidate_pair.py PATH_TO_COUNTERPART ENGLISH_SHA COUNTERPART_SHA` with full commit hashes available in the two local repositories. The command reads both immutable Git blobs, checks the validators against the executing copy, compares the manifests and prints both commit IDs. Include the output in the paired PRs before updating either pin.

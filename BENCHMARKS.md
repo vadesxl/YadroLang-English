@@ -9,3 +9,5 @@ The historical baseline was recorded on GitHub-hosted Ubuntu with Python 3.11.15
 | MCP graph scan | 0.4222 ms | 0.5283 ms | 120 |
 
 Run `python -m benchmarks.run` with the current locked dependencies to measure the checkout on your machine. The JSON report includes the Python version, platform, sample counts and timings. [Historical baseline](benchmarks/baseline.json) · [Local setup](CONTRIBUTING.md#local-checks)
+
+Save a reference run with `python -m benchmarks.run --output baseline-local.json`. Compare a later run with `python -m benchmarks.run --baseline baseline-local.json`. The report includes percentage changes in median and p95 when platform, Python, workload and sample counts match. The historical v1 MCP scanner measurements predate the current workload.

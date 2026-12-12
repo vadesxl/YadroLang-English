@@ -5,6 +5,7 @@ From the repository root with the runtime dependencies installed, use `python -m
 ```bash
 yadro-guard --version
 python -m src.guard_cli version
+python -m src.guard_cli version --verbose
 yadro-guard scan examples/test.yad
 python -m src.guard_cli scan examples/leak.yad --format json
 python -m src.guard_cli scan examples/leak.yad --format sarif
@@ -22,6 +23,8 @@ Both leak scans exit with code `2`. The JSON diagnostic has `code` equal to `YAD
 `compile --ir` prints verified IR. Without `--ir`, the compiler emits an object at the path set by `-o` or at `kernel.o` by default. Windows native output requires a compatible clang toolchain. [Native ABI](ABI.md)
 
 `audit` checks source policy and emits audit records. Use `--format json` for structured records. A source scan or audit can load a version `1.0` JSON policy for one invocation. [Policy specification](POLICY_SPEC.md)
+
+The verbose version output identifies the Python, LLVM and llvmlite versions, target triple and clang location. Wheels built by the release workflow also carry the verified source commit. Local builds without a revision stamp report that explicitly.
 
 ## Exit codes
 

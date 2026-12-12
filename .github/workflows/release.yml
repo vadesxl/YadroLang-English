@@ -50,6 +50,7 @@ jobs:
     needs: release-ref
     uses: ./.github/workflows/package-smoke.yml  # zizmor: ignore[self-repository]
   release:
+    environment: release
     needs: [release-ref, compiler, regression, native-abi, parity, benchmarks, package]
     runs-on: ubuntu-latest
     timeout-minutes: 10

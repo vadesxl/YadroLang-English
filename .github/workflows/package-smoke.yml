@@ -30,6 +30,7 @@ jobs:
         shell: bash
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          printf '%s\n' "$GITHUB_SHA" > src/revision.txt
           dist="$RUNNER_TEMP/yadro-dist"
           python -m build --no-isolation --outdir "$dist"
           cd "$dist"
@@ -70,23 +71,4 @@ jobs:
           if ((Get-Content (Join-Path $dist 'SOURCE_COMMIT') -Raw).Trim() -cne $env:GITHUB_SHA) {
             throw 'The distribution came from a different workflow commit.'
           }
-          $wheel = @(Get-ChildItem -LiteralPath $dist -Filter '*.whl')
-          if ($wheel.Count -ne 1) { throw 'Expected exactly one wheel.' }
-          $venv = Join-Path $env:RUNNER_TEMP 'yadro-venv'
-          python -m venv $venv
-          $bin = Join-Path $venv ($IsWindows ? 'Scripts' : 'bin')
-          $python = Join-Path $bin ($IsWindows ? 'python.exe' : 'python')
-          & $python -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes -r requirements.txt
-          & $python -m pip install --disable-pip-version-check --no-index --no-deps $wheel[0].FullName
-          & $python -m pip check
-          $expectedVersion = & $python -c 'import importlib.metadata; print(importlib.metadata.version("yadro-guard"))'
-          $guard = Join-Path $bin ($IsWindows ? 'yadro-guard.exe' : 'yadro-guard')
-          $mcp = Join-Path $bin ($IsWindows ? 'yadro-guard-mcp.exe' : 'yadro-guard-mcp')
-          $manifest = Join-Path $env:GITHUB_WORKSPACE 'tests/fixtures/mcp-clean.json'
-          Set-Location -LiteralPath $env:RUNNER_TEMP
-          if ((& $guard --version) -cne $expectedVersion -or (& $guard version) -cne $expectedVersion) {
-            throw 'The CLI version differs from the installed distribution version.'
-          }
-          $scan = & $guard mcp scan $manifest --format json | ConvertFrom-Json
-          if ($scan.summary.tools -ne 0 -or $scan.findings.Count -ne 0) { throw 'Unexpected clean MCP scan.' }
-          if ((& $mcp scan $manifest) -cne 'MCP tool graph is policy-clean') { throw 'Unexpected MCP console output.' }
+          python tools/check_wheel.py $dist --expected-commit $env:GITHUB_SHA

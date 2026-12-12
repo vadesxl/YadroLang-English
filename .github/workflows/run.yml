@@ -20,14 +20,8 @@ jobs:
           python-version: '3.11'
       - run: >-
           python -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes -r requirements.txt
-      - name: Compile accepted examples to verified IR
-        shell: bash
-        run: |
-          for example in test safe edge_safe_parameter edge_sanitizer audit_safe_sanitize \
-            implicit_flow_safe sanitizer_encrypt sanitizer_redact; do
-            python -m src.guard_cli compile "examples/$example.yad" --ir > "$RUNNER_TEMP/$example.ll"
-            grep -F 'define i32 @"main"()' "$RUNNER_TEMP/$example.ll"
-          done
+      - name: Match each example to its expected status and diagnostic
+        run: python tools/check_examples.py
       - name: Link and run the native sample
         shell: bash
         run: |
@@ -47,59 +41,3 @@ jobs:
             printf 'Invalid policy expected exit 3 and unknown field diagnostic. Got exit %s: %s\n' "$status" "$output" >&2
             exit 1
           fi
-      - name: Match each rejected example to its exit status and diagnostic
-        shell: bash
-        run: |
-          while IFS='|' read -r example expected_status diagnostic; do
-            status=0
-            output=$(python -m src.guard_cli scan "examples/$example.yad" 2>&1) || status=$?
-            if [[ "$status" -ne "$expected_status" || "$output" != *"$diagnostic"* ]]; then
-              printf '%s expected exit %s and %s. Got exit %s: %s\n' "$example" "$expected_status" "$diagnostic" "$status" "$output" >&2
-              exit 1
-            fi
-            printf '%s exit %s matched %s\n' "$example" "$status" "$diagnostic"
-          done <<'CASES'
-          dangerous|2|[YADRO-E2201]
-          no_mandate_db|2|[YADRO-E2201]
-          leak|2|[YADRO-E2301]
-          leak_into_assignment|2|[YADRO-E2301]
-          leak_into_loop|2|[YADRO-E2301]
-          leak_through_return_value|2|[YADRO-E2301]
-          exploit_parameter|2|[YADRO-E2303]
-          edge_double|2|[YADRO-E2303]
-          codex_condition|2|[YADRO-E2303]
-          codex_loop0|2|[YADRO-E2303]
-          substitution_sanitizer|2|[YADRO-E2101]
-          substitution_sanitizer's|2|[YADRO-E2101]
-          substitution_hash|2|[YADRO-E2101]
-          audit_pipe|2|[YADRO-E2301]
-          audit_source_inside|2|[YADRO-E2301]
-          audit_binary|2|[YADRO-E2301]
-          audit_nested_sink|2|[YADRO-E2301]
-          audit_mandate_deep|2|[YADRO-E2202]
-          audit_alias_original|2|[YADRO-E2301]
-          audit_loop_accumulation|2|[YADRO-E2301]
-          audit_sink_into_condition|2|[YADRO-E2301]
-          audit_sanitize_overwrite|2|[YADRO-E2301]
-          audit_double_pipe|2|[YADRO-E2301]
-          audit_parameter_into_sink|2|[YADRO-E2303]
-          without_point_entry|3|No entry point: program must declare function 'main'.
-          main_with_parameter|3|Entry point 'main' must not accept parameters.
-          duplicate_main|3|Function 'main' is declared more than once
-          call_unknown|3|Unknown function 'not_such'
-          arity_few|3|Function 'f' expects 2 argument(s), got 1
-          arity_many|3|Function 'f' expects 1 argument(s), got 3
-          lexer_unknown_character|3|Unknown character '@'
-          division_on_zero|3|Division by zero
-          overflow_i64|3|is outside i64
-          implicit_flow_leak|2|[YADRO-E2302]
-          implicit_flow_nested|2|[YADRO-E2302]
-          multi_label_pii|2|[YADRO-E2301]
-          multi_label_financial|2|[YADRO-E2301]
-          multi_label_health|2|[YADRO-E2301]
-          multi_label_credentials|2|[YADRO-E2301]
-          leak_chain|2|[YADRO-E2301]
-          location_leak|2|[YADRO-E2301]
-          db_write_leak|2|[YADRO-E2301]
-          log_pii_leak|2|[YADRO-E2301]
-          CASES
