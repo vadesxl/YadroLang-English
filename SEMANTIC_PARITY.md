@@ -35,3 +35,13 @@ python -m unittest tests.test_semantic_parity tests.test_semantic_workflow -v
 Never replace the immutable counterpart ref with a moving branch in `snapshot-parity`.
 
 For two candidate commits, run `python tools/check_candidate_pair.py PATH_TO_COUNTERPART ENGLISH_SHA COUNTERPART_SHA` with full commit hashes available in the two local repositories. The command reads both immutable Git blobs, checks the validators against the executing copy, compares the manifests and prints both commit IDs. Include the output in the paired PRs before updating either pin.
+
+To include hosted results, export the check runs for the exact commits and pass both files to the same command. The snapshots include Actions results for parity, native ABI and the regression matrix on both repositories.
+
+```bash
+gh api --paginate --slurp "repos/vadesxl/YadroLang-English/commits/$ENGLISH_SHA/check-runs?per_page=100" > english-checks.json
+gh api --paginate --slurp "repos/vadesxl/YadroLang/commits/$COUNTERPART_SHA/check-runs?per_page=100" > counterpart-checks.json
+python tools/check_candidate_pair.py ../YadroLang-parity "$ENGLISH_SHA" "$COUNTERPART_SHA" --check-runs english-checks.json counterpart-checks.json
+```
+
+The report lists the latest run of each required job at the selected SHA. Failed, pending, missing and stale results keep the exit status nonzero. The exports are local review evidence and can be discarded after use.

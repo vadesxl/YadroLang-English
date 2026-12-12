@@ -11,6 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   test:
+    name: test (${{ matrix.os }}, ${{ matrix.python-version }})
     timeout-minutes: 10
     strategy:
       fail-fast: false
