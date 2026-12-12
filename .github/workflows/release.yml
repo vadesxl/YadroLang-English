@@ -29,24 +29,26 @@ jobs:
           version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
           test "$GITHUB_REF_NAME" = "v$version"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+  # These job-level calls use the caller commit before any checkout. Keep this
+  # spelling until released actionlint supports GitHub's self-repository syntax.
   compiler:
     needs: release-ref
-    uses: ./.github/workflows/run.yml
+    uses: ./.github/workflows/run.yml  # zizmor: ignore[self-repository]
   regression:
     needs: release-ref
-    uses: ./.github/workflows/unit-tests.yml
+    uses: ./.github/workflows/unit-tests.yml  # zizmor: ignore[self-repository]
   native-abi:
     needs: release-ref
-    uses: ./.github/workflows/native-abi.yml
+    uses: ./.github/workflows/native-abi.yml  # zizmor: ignore[self-repository]
   parity:
     needs: release-ref
-    uses: ./.github/workflows/semantic-parity.yml
+    uses: ./.github/workflows/semantic-parity.yml  # zizmor: ignore[self-repository]
   benchmarks:
     needs: release-ref
-    uses: ./.github/workflows/benchmarks.yml
+    uses: ./.github/workflows/benchmarks.yml  # zizmor: ignore[self-repository]
   package:
     needs: release-ref
-    uses: ./.github/workflows/package-smoke.yml
+    uses: ./.github/workflows/package-smoke.yml  # zizmor: ignore[self-repository]
   release:
     needs: [release-ref, compiler, regression, native-abi, parity, benchmarks, package]
     runs-on: ubuntu-latest
