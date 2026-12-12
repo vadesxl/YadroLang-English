@@ -2,7 +2,7 @@ import io
 import json
 import tempfile
 import unittest
-from src.mcp_guard import run, EXIT_OK, EXIT_POLICY
+from src.mcp_guard_v2 import run, EXIT_OK, EXIT_POLICY
 
 
 class McpGuardTests(unittest.TestCase):

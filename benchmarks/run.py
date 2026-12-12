@@ -1,26 +1,75 @@
-import io,json,platform,statistics,tempfile,time
+"""Time the source compiler, ethics analyzer and MCP scanner."""
+
+import io
+import json
+import math
+import platform
+import statistics
+import tempfile
+import time
 from pathlib import Path
-from src.main import compile
-from src.lexer import Lexer
-from src.syntax import Parser
+
 from src.ethics import EthicalAnalyzer
-from src.mcp_guard import run as run_mcp
+from src.lexer import Lexer
+from src.main import compile
+from src.mcp_guard_v2 import EXIT_OK, run as run_mcp
+from src.syntax import Parser
 
-SOURCE='''fn helper(x) { if x > 2 { return x * 2 } else { return x + 1 } } fn main() { let n = 7 while n < 9 { n = n + 1 } return helper(n) }'''
-ETHICS='''fn helper(x) { return x + 1 } fn main() { let p = user.data() let q = anonymize(p) return helper(q) }'''
-MCP={"version":"1.0","tools":[{"name":"crm.read","labels":["PII"]},{"name":"privacy.redact","sanitizes":["PII"]},{"name":"net.send","capabilities":["NetworkAccess"]}],"flows":[["crm.read","privacy.redact"],["privacy.redact","net.send"]]}
+SOURCE = """fn helper(x) { if x > 2 { return x * 2 } else { return x + 1 } }
+fn main() { let n = 7 while n < 9 { n = n + 1 } return helper(n) }"""
+ETHICS = """fn helper(x) { return x + 1 }
+fn main() { let p = user.data() let q = anonymize(p) return helper(q) }"""
+MCP = {
+    "version": "1.0",
+    "tools": [
+        {"name": "crm.read", "labels": ["PII"]},
+        {"name": "privacy.redact", "sanitizes": ["PII"]},
+        {"name": "net.send", "capabilities": ["NetworkAccess"]},
+    ],
+    "flows": [["crm.read", "privacy.redact"], ["privacy.redact", "net.send"]],
+}
 
-def measure(fn,rounds):
- values=[]
- for _ in range(rounds):
-  start=time.perf_counter_ns();fn();values.append((time.perf_counter_ns()-start)/1_000_000)
- return {"median_ms":round(statistics.median(values),4),"p95_ms":round(sorted(values)[int(len(values)*.95)-1],4),"rounds":rounds}
+
+def measure(function, rounds):
+    durations = []
+    for _ in range(rounds):
+        start = time.perf_counter_ns()
+        function()
+        durations.append((time.perf_counter_ns() - start) / 1_000_000)
+    return {
+        "median_ms": round(statistics.median(durations), 4),
+        "p95_ms": round(sorted(durations)[math.ceil(rounds * 0.95) - 1], 4),
+        "rounds": rounds,
+    }
+
 
 def analyze():
- ast=Parser(Lexer(ETHICS).tokens()).parse();EthicalAnalyzer().check(ast)
+    program = Parser(Lexer(ETHICS).tokens()).parse()
+    EthicalAnalyzer().check(program)
 
-def mcp():
- path=Path(tempfile.gettempdir())/'yadro-benchmark-mcp.json';path.write_text(json.dumps(MCP));run_mcp(['scan',str(path)],io.StringIO(),io.StringIO())
 
-result={"schema":"yadro-benchmark-1.0","python":platform.python_version(),"platform":platform.platform(),"compile":measure(lambda:compile(SOURCE),40),"ethical_analysis":measure(analyze,80),"mcp_scan":measure(mcp,120)}
-print(json.dumps(result,indent=2,sort_keys=True))
+def scan_manifest(path):
+    stdout, stderr = io.StringIO(), io.StringIO()
+    status = run_mcp(["scan", str(path)], stdout, stderr)
+    if status != EXIT_OK:
+        detail = stderr.getvalue().strip() or stdout.getvalue().strip()
+        raise RuntimeError(f"MCP benchmark scan failed (exit {status}): {detail}")
+
+
+def main():
+    with tempfile.TemporaryDirectory() as directory:
+        manifest = Path(directory) / "manifest.json"
+        manifest.write_text(json.dumps(MCP), encoding="utf-8")
+        result = {
+            "schema": "yadro-benchmark-1.0",
+            "python": platform.python_version(),
+            "platform": platform.platform(),
+            "compile": measure(lambda: compile(SOURCE), 40),
+            "ethical_analysis": measure(analyze, 80),
+            "mcp_scan": measure(lambda: scan_manifest(manifest), 120),
+        }
+    print(json.dumps(result, indent=2, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

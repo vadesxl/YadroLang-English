@@ -4,7 +4,8 @@ import os,shutil,subprocess,sys,tempfile
 from llvmlite import binding as llvm
 from src.lexer import Lexer,LexerError
 from src.syntax import Parser,ParserError,Call,NumberLit,Binary
-from src.ethics import EthicalAnalyzer,EthicalError,SINKS,SOURCES,SANITIZERS
+from src.ethics import EthicalAnalyzer,EthicalError
+from src.ethics_v21 import DEFAULT_POLICY
 from src.typesys import TypeCheckError
 from src.typesound import SoundTypeChecker as TypeChecker
 from src.codegen import Codegen,CodegenError
@@ -22,7 +23,8 @@ def _check_unique_functions(ast):
   if function.name in seen:raise SemanticError(f"Function '{function.name}' is declared more than once (line {function.string}).")
   if function.name=="printf" or function.name.startswith("yadro_"):raise SemanticError(f"Function '{function.name}' collides with runtime ABI (line {function.string}).")
   seen.add(function.name)
-SYSTEM_API_ARITY={**{n:0 for n in SOURCES},**{n:1 for n in SANITIZERS},**{n:1 for n in SINKS},"print":1};SYSTEM_API=set(SYSTEM_API_ARITY)
+SYSTEM_API_ARITY = DEFAULT_POLICY.arity
+SYSTEM_API = frozenset(SYSTEM_API_ARITY)
 def _collect(node,kind,out):
  if isinstance(node,kind):out.append(node)
  values=getattr(node,"__dict__",None)
@@ -31,13 +33,13 @@ def _collect(node,kind,out):
    if isinstance(value,list):
     for item in value:_collect(item,kind,out)
    elif hasattr(value,"__dict__"):_collect(value,kind,out)
-def _check_calls(ast):
+def _check_calls(ast, policy=DEFAULT_POLICY):
  arity={f.name:len(f.parameters) for f in ast.functions}
  for function in ast.functions:
   calls=[]
   for statement in function.body:_collect(statement,Call,calls)
   for call in calls:
-   expected=arity.get(call.name,SYSTEM_API_ARITY.get(call.name))
+   expected=arity.get(call.name,policy.arity.get(call.name))
    if expected is None:raise SemanticError(f"Unknown function '{call.name}' (line {call.string}).")
    if len(call.arguments)!=expected:raise SemanticError(f"Function '{call.name}' expects {expected} argument(s), got {len(call.arguments)} (line {call.string}).")
 I64_MIN=-(2**63);I64_MAX=2**63-1
@@ -62,10 +64,25 @@ def _check_expressions(ast):
    divisor,dividend=_constant_int(binary.right),_constant_int(binary.left)
    if divisor==0:raise SemanticError(f"Division by zero (line {binary.string}).")
    if dividend==I64_MIN and divisor==-1:raise SemanticError(f"Signed i64 division overflow (line {binary.string}).")
-def compile(source,emit_ir=False):
- ast=Parser(Lexer(source).tokens()).parse();_check_unique_functions(ast);_check_entry_point(ast);_check_calls(ast);_check_expressions(ast);TypeChecker(SYSTEM_API).check(ast);EthicalAnalyzer().check(ast);ir_code=Codegen().generate(ast)
- if emit_ir:print(ir_code)
- return ir_code
+def checked_program(source, policy=DEFAULT_POLICY):
+    program = Parser(Lexer(source).tokens()).parse()
+    _check_unique_functions(program)
+    _check_entry_point(program)
+    _check_calls(program, policy)
+    _check_expressions(program)
+    return program
+
+
+def compile(source, emit_ir=False, *, policy=DEFAULT_POLICY):
+    program = checked_program(source, policy)
+    TypeChecker(policy.arity).check(program)
+    EthicalAnalyzer(policy).check(program)
+    ir_code = Codegen(policy).generate(program)
+    if emit_ir:
+        print(ir_code)
+    return ir_code
+
+
 def _run_tool(command,stage):
  try:return subprocess.run(command,capture_output=True,text=True,timeout=TOOL_TIMEOUT)
  except subprocess.TimeoutExpired as error:raise RuntimeError(f"{stage} timed out after {TOOL_TIMEOUT}s: {os.path.basename(str(error.cmd[0]))}") from error
@@ -80,10 +97,8 @@ def _emit_windows_coff(module,output,triple):
  with open(output,"rb") as object_file:
   if object_file.read(2)!=b"\x64\x86":raise RuntimeError("clang did not emit an AMD64 COFF object")
 def build_native(ir_code,output="kernel.o"):
- for initializer in (getattr(llvm,"initialize",None),getattr(llvm,"initialize_native_target",None),getattr(llvm,"initialize_native_asmprinter",None)):
-  if initializer:
-   try:initializer()
-   except Exception:pass
+ llvm.initialize_native_target()
+ llvm.initialize_native_asmprinter()
  triple=llvm.get_default_triple();target=llvm.Target.from_triple(triple);machine=target.create_target_machine();module=llvm.parse_assembly(ir_code);module.triple=triple;module.data_layout=str(machine.target_data);module.verify()
  if os.name=="nt":_emit_windows_coff(module,output,triple)
  else:

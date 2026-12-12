@@ -4,7 +4,9 @@
 Finite-lattice, label-preserving interprocedural information-flow analysis.
 There is no runtime monitor: policy is enforced before LLVM code generation.
 """
+from collections.abc import Mapping
 from dataclasses import dataclass, field
+from types import MappingProxyType
 from src.syntax import (Program, Function, Return, Let, Assign, If, While,
                         NumberLit, StringLit, Ident, Binary, Call)
 
@@ -21,7 +23,7 @@ ALL_LABELS = frozenset({TaintLabel.PII, TaintLabel.FINANCIAL,
                         TaintLabel.HEALTH, TaintLabel.CREDENTIALS,
                         TaintLabel.LOCATION})
 
-SINKS = {
+SINKS = MappingProxyType({
     "net.send": "NetworkAccess", "net.request": "NetworkAccess",
     "net.post": "NetworkAccess", "http.redirect": "NetworkAccess",
     "ws.send": "NetworkAccess", "file.write": "DiskWrite",
@@ -32,9 +34,9 @@ SINKS = {
     "log.debug": "LogAccess", "log.error": "LogAccess",
     "console.log": "LogAccess", "api.call": "NetworkAccess",
     "email.send": "NetworkAccess", "sms.send": "NetworkAccess",
-}
+})
 
-SOURCES = {
+SOURCES = MappingProxyType({
     "user.data": TaintLabel.PII, "user.name": TaintLabel.PII,
     "user.email": TaintLabel.PII, "user.phone": TaintLabel.PII,
     "user.address": TaintLabel.PII, "user.id": TaintLabel.PII,
@@ -54,18 +56,42 @@ SOURCES = {
     "gps.coordinates": TaintLabel.LOCATION,
     "file.read": TaintLabel.PII, "net.accept": TaintLabel.PII,
     "db.read": TaintLabel.PII,
-}
+})
 
-SANITIZERS = {"anonymize", "check_consent", "hash", "encrypt", "mask",
-              "redact", "tokenize", "pseudonymize", "aggregate"}
+SANITIZERS = frozenset({"anonymize", "check_consent", "hash", "encrypt", "mask",
+              "redact", "tokenize", "pseudonymize", "aggregate"})
 
-COMPLIANCE = {
+COMPLIANCE = MappingProxyType({label: frozenset(names) for label, names in {
     TaintLabel.PII: {"anonymize", "hash", "pseudonymize", "redact", "mask", "check_consent"},
     TaintLabel.FINANCIAL: {"encrypt", "tokenize", "mask", "hash"},
     TaintLabel.HEALTH: {"anonymize", "redact", "pseudonymize", "encrypt"},
     TaintLabel.CREDENTIALS: {"encrypt", "hash", "tokenize"},
     TaintLabel.LOCATION: {"anonymize", "aggregate", "redact"},
-}
+}.items()})
+
+
+@dataclass(frozen=True, slots=True)
+class Policy:
+    """Immutable policy tables shared by every stage of one compilation."""
+
+    sources: Mapping[str, str]
+    sinks: Mapping[str, str]
+    sanitizers: frozenset[str]
+    compliance: Mapping[str, frozenset[str]]
+    arity: Mapping[str, int] = field(init=False)
+
+    def __post_init__(self):
+        object.__setattr__(self, "sources", MappingProxyType(dict(self.sources)))
+        object.__setattr__(self, "sinks", MappingProxyType(dict(self.sinks)))
+        object.__setattr__(self, "sanitizers", frozenset(self.sanitizers))
+        compliance = {label: frozenset(names) for label, names in self.compliance.items()}
+        object.__setattr__(self, "compliance", MappingProxyType(compliance))
+        arity = {**dict.fromkeys(self.sources, 0), **dict.fromkeys(self.sinks, 1),
+                 **dict.fromkeys(self.sanitizers, 1), "print": 1}
+        object.__setattr__(self, "arity", MappingProxyType(arity))
+
+
+DEFAULT_POLICY = Policy(SOURCES, SINKS, SANITIZERS, COMPLIANCE)
 
 
 class EthicalError(Exception):
@@ -98,7 +124,8 @@ class ReturnSummary:
 class EthicalAnalyzer:
     MAX_FIXPOINT_ROUNDS = 128
 
-    def __init__(self):
+    def __init__(self, policy=DEFAULT_POLICY):
+        self.policy = policy
         self.functions = {}
         self.return_summary = {}
         self.leak_summary = {}
@@ -115,7 +142,7 @@ class EthicalAnalyzer:
         return self.audit_trail
 
     def _reject_reserved_definitions(self, program):
-        reserved = set(SOURCES) | set(SINKS) | set(SANITIZERS) | {"print"}
+        reserved = self.policy.arity
         for function in program.functions:
             if function.name in reserved:
                 raise EthicalError(
@@ -198,9 +225,9 @@ class EthicalAnalyzer:
             return self._labels(expression.left, env, audit) | self._labels(expression.right, env, audit)
         if isinstance(expression, Call):
             argument_labels = [self._labels(arg, env, audit) for arg in expression.arguments]
-            if expression.name in SANITIZERS and expression.name not in self.functions:
+            if expression.name in self.policy.sanitizers and expression.name not in self.functions:
                 labels = set().union(*argument_labels) if argument_labels else set()
-                removed = {label for label in labels if expression.name in COMPLIANCE.get(label, set())}
+                removed = {label for label in labels if expression.name in self.policy.compliance.get(label, set())}
                 remaining = labels - removed
                 if audit:
                     for label in sorted(removed):
@@ -208,8 +235,8 @@ class EthicalAnalyzer:
                                                            expression.string, "SANITIZED",
                                                            "Label-specific declassification"))
                 return remaining
-            if expression.name in SOURCES and expression.name not in self.functions:
-                return {SOURCES[expression.name]}
+            if expression.name in self.policy.sources and expression.name not in self.functions:
+                return {self.policy.sources[expression.name]}
             target = self.return_summary.get(expression.name)
             if target:
                 result = set(target.fixed)
@@ -253,7 +280,7 @@ class EthicalAnalyzer:
         if isinstance(expression, Binary):
             return self._expression_leaks(expression.left, env, pc_labels) or self._expression_leaks(expression.right, env, pc_labels)
         if isinstance(expression, Call):
-            if expression.name in SINKS:
+            if expression.name in self.policy.sinks:
                 return bool(pc_labels) or any(self._labels(arg, env) for arg in expression.arguments)
             target_leaks = self.leak_summary.get(expression.name, set())
             for index, argument in enumerate(expression.arguments):
@@ -295,7 +322,7 @@ class EthicalAnalyzer:
             return
         if not isinstance(expression, Call):
             return
-        if expression.name in SINKS:
+        if expression.name in self.policy.sinks:
             if pc_labels:
                 labels = ", ".join(sorted(pc_labels))
                 self.audit_trail.append(AuditEntry("implicit-condition", labels, [], expression.name,
@@ -323,7 +350,7 @@ class EthicalAnalyzer:
 
     def _check_mandates(self, function: Function):
         for call in self._all_calls(function.body):
-            needed = SINKS.get(call.name)
+            needed = self.policy.sinks.get(call.name)
             if needed and needed not in function.mandates:
                 raise EthicalError(
                     f"Function '{function.name}' (line {call.string}) calls '{call.name}' requiring mandate [{needed}].",

@@ -1,5 +1,5 @@
 import io,json,tempfile,unittest
-from src.guard import VERSION,run
+from src.guard_cli import VERSION,run
 class VersionPolicyTests(unittest.TestCase):
  def test_version_is_stable_everywhere(self):
   out=io.StringIO();self.assertEqual(0,run(["--version"],out,io.StringIO()));self.assertEqual("2.1.0",out.getvalue().strip());self.assertEqual("2.1.0",VERSION)

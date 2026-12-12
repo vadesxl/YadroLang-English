@@ -10,8 +10,7 @@ issue #47; see docs/analysis/reviewed-flow-fixes.md for the later review.
   PATCH 5: pc-aware summaries - value and effect of a helper inherit caller pc.
   PATCH 6: loop fixpoint folds condition labels into pc + transitive caller PC.
 """
-from src.ethics_v21 import (EthicalAnalyzer, AuditEntry, EthicalError,
-                            SINKS)
+from src.ethics_v21 import EthicalAnalyzer, AuditEntry, EthicalError
 from src.syntax import (Let, Assign, Return, If, While,
                         Call, Binary)
 
@@ -38,7 +37,7 @@ class SoundEthicalAnalyzer(EthicalAnalyzer):
 
     def _is_sink(self, name):
         # print is a sink for the label flow, but requires no mandate (PATCH 1).
-        return name in SINKS or name in PROGRAM_OUTPUT
+        return name in self.policy.sinks or name in PROGRAM_OUTPUT
 
     def _flow_body(self, body, incoming, pc_labels=None):
         if pc_labels is None:
