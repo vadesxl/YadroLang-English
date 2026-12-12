@@ -87,3 +87,21 @@ class DocumentedMCPSchemaTests(unittest.TestCase):
         self.assertEqual(scanner.EXIT_POLICY, status)
         self.assertEqual(codes, [finding["code"] for finding in report["findings"]])
         self.assertEqual(["deliver"] * len(codes), [finding["tool"] for finding in report["findings"]])
+
+
+class MachineSchemaTests(unittest.TestCase):
+    def test_published_shape_matches_scanner(self):
+        from src import mcp_guard_v2 as scanner
+
+        path = Path(__file__).resolve().parents[1] / "spec" / "mcp-manifest.schema.json"
+        fields = json.loads(path.read_text(encoding="utf-8"))["properties"]
+        tools = fields["tools"]["items"]["properties"]
+        policy = fields["policy"]["properties"]
+        self.assertEqual(scanner.ROOT_KEYS, fields.keys())
+        self.assertEqual(scanner.TOOL_KEYS, tools.keys())
+        self.assertEqual(scanner.POLICY_KEYS, policy.keys())
+        self.assertEqual(scanner.LABELS, set(tools["labels"]["items"]["enum"]))
+        self.assertEqual(scanner.CAPABILITIES, set(tools["capabilities"]["items"]["enum"]))
+        self.assertEqual(scanner.MAX_TOOLS, fields["tools"]["maxItems"])
+        self.assertEqual(scanner.MAX_FLOWS, fields["flows"]["maxItems"])
+        self.assertEqual(scanner.MAX_NAME, tools["name"]["maxLength"])

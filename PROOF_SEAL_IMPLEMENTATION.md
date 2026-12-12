@@ -18,3 +18,5 @@ The compiler already has policy audit records, verified LLVM IR and native objec
 5. Define an authenticated envelope and coordinate parity.
 
 The unsigned result can establish structural consistency of the recorded evidence. Authenticity, completeness and independent verification of source or artifact bindings remain outside the current library. [Proof Seal design](PROOF_SEAL.md)
+
+The model and verifier use the same scalar limits. Reachable entry names must refer to entries declared in the evidence document. Canonical serialization failures return a structured verifier diagnostic. These checks establish internal consistency within the unsigned evidence.

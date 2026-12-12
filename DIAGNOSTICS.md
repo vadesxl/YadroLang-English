@@ -13,3 +13,5 @@
 | `YADRO-P1xxx` | Proof Seal verifier library diagnostics |
 
 Source diagnostics use stderr. MCP findings use stdout and MCP input errors use stderr. [CLI reference](CLI.md) · [Proof Seal status](PROOF_SEAL_IMPLEMENTATION.md)
+
+`YADRO-E2903` reports exhaustion of the analysis statement-visit budget. Depth errors are source diagnostics. Unknown flags to the standalone compiler are command-line usage errors.

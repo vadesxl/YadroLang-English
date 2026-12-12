@@ -74,3 +74,5 @@ A valid scan exits with code `0` when clean or `2` when findings are present. In
   }
 }
 ```
+
+The published JSON Schema describes field shapes, enums and size limits. The scanner also checks unique tool names and resolves flow endpoints against the tool table. A manifest policy selects the criteria for that scan. Use an operator-approved manifest or independently review its policy before treating a clean result as evidence about a deployment. [Machine-readable schema](spec/mcp-manifest.schema.json)

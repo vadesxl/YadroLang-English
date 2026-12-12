@@ -27,5 +27,5 @@ class NativeAbiTests(unittest.TestCase):
    self.assertEqual(0,link.returncode,f"command={command}\nstdout={link.stdout}\nstderr={link.stderr}")
    try:result=subprocess.run([str(exe)],capture_output=True,timeout=TIMEOUT,check=False)
    except subprocess.TimeoutExpired as error:self.fail(f"native executable timed out after {TIMEOUT}s: {error.cmd[0]}")
-   self.assertEqual(0,result.returncode,f"stdout={result.stdout!r}\nstderr={result.stderr!r}");self.assertIn(b"42",result.stdout)
+   self.assertEqual(0,result.returncode,f"stdout={result.stdout!r}\nstderr={result.stderr!r}");self.assertEqual([b"Result main(): 42"],result.stdout.splitlines())
 if __name__=="__main__":unittest.main()

@@ -17,3 +17,5 @@ The operator chooses the effective policy and checks whether the declared capabi
 ## Scope limits
 
 Runtime compromise, malicious toolchains, microarchitectural side channels and arbitrary vendor MCP formats are outside scope. Dynamic `i64` overflow is not comprehensively trapped. External implementations and sanitizer behavior require independent assurance. MCP results apply to declared flow edges and capabilities. Audit records capture modeled decisions, and unsigned Proof Seal verification covers structural consistency. [Proof Seal status](PROOF_SEAL_IMPLEMENTATION.md)
+
+The parser limits syntactic nesting and AST depth. The flow analyzer bounds fixpoint rounds and counts statement visits. The MCP scanner reads at most the configured byte limit plus one sentinel byte before parsing. These limits apply at the corresponding stage. The caller remains responsible for filesystem access and process isolation. Integer addition, subtraction and multiplication follow signed 64-bit wraparound in constant folding. Generated signed division guards zero divisors and the minimum signed value divided by minus one.

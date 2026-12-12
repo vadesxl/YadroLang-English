@@ -7,6 +7,11 @@ from pathlib import Path
 
 
 class PackagingSubprocessTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+
     def run_cli(self, *args):
         return subprocess.run([sys.executable, "-m", "src.guard_cli", *args], text=True, capture_output=True, check=False)
 
@@ -16,8 +21,8 @@ class PackagingSubprocessTests(unittest.TestCase):
         self.assertIn("2.1.0", result.stdout)
 
     def test_type_error_is_source_error_not_internal(self):
-        with tempfile.NamedTemporaryFile("w", suffix=".yad", delete=False, encoding="utf-8") as handle:
-            handle.write('fn main() { return true + 1 }'); path = handle.name
+        path = self.root / "sample.yad"
+        path.write_text("fn main() { return true + 1 }", encoding="utf-8")
         result = self.run_cli("scan", path, "--format", "json")
         self.assertEqual(3, result.returncode)
         self.assertIn("YADRO-T", json.loads(result.stderr)["message"])
@@ -28,7 +33,7 @@ class PackagingSubprocessTests(unittest.TestCase):
             {"version":"1.0", "sources":{"user.data":"PII"}},
         ]
         for data in cases:
-            policy = Path(tempfile.mkstemp(suffix=".json")[1]); policy.write_text(json.dumps(data), encoding="utf-8")
+            policy = self.root / "policy.json"; policy.write_text(json.dumps(data), encoding="utf-8")
             result = self.run_cli("policy", "check", str(policy))
             self.assertEqual(3, result.returncode)
 
