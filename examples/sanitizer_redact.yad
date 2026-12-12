@@ -7,6 +7,6 @@ fn send_report() requires [NetworkAccess] {
     return net.send(clean)
 }
 
-fn main() {
+fn main() requires [NetworkAccess] {
     return send_report()
 }

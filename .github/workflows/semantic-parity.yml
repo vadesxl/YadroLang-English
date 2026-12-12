@@ -22,6 +22,7 @@ on:
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 env:
@@ -32,16 +33,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           repository: ${{ env.COUNTERPART_REPOSITORY }}
           ref: ${{ env.COUNTERPART_PIN }}
           path: counterpart
           persist-credentials: false
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
           python-version: "3.11"
       - name: Verify validator identity
@@ -60,7 +62,7 @@ jobs:
           head_sha="$(git ls-remote "https://github.com/${COUNTERPART_REPOSITORY}.git" refs/heads/main | awk '{print $1}')"
           test "$head_sha" != ""
           if [ "$head_sha" != "$COUNTERPART_PIN" ]; then
-            echo "::warning title=Semantic parity pin is stale::Pinned $COUNTERPART_PIN, counterpart main is $head_sha. Snapshot parity remains reproducible; coordinate and review a pin update."
+            echo "::warning title=Semantic parity pin is stale::Pinned $COUNTERPART_PIN, counterpart main is $head_sha. Coordinate and review a pin update."
           else
             echo "Semantic parity pin matches counterpart main."
           fi

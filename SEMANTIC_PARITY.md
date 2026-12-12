@@ -12,6 +12,18 @@ This check does **not** prove full compiler equivalence, identical LLVM IR, iden
 
 Both checkout steps use `persist-credentials: false`; workflow permissions are `contents: read`; Python 3.11 is explicitly provisioned.
 
+## Local snapshot check
+
+From the English repository root, check out the counterpart commit listed as `COUNTERPART_PIN` in the workflow. Use the same Git line-ending conversion for both checkouts so the identity check reads comparable bytes.
+
+```bash
+git clone --no-checkout https://github.com/vadesxl/YadroLang.git ../YadroLang-parity
+git -C ../YadroLang-parity checkout --detach 7cd24ed29a2a0aab4279710008791a57d644665c
+python tools/check_validator_identity.py tools/check_parity.py ../YadroLang-parity/tools/check_parity.py
+python tools/check_parity.py spec/semantic_surface.json ../YadroLang-parity/spec/semantic_surface.json
+python -m unittest tests.test_semantic_parity tests.test_semantic_workflow -v
+```
+
 ## Coordinated update runbook
 
 1. Prepare matching contract and validator changes in both repositories and test the candidate pair locally.

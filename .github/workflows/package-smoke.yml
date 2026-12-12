@@ -3,29 +3,90 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
+    outputs:
+      artifact-id:
+        description: ID of the wheel and source distribution used for package smoke
+        value: ${{ jobs.build.outputs.artifact-id }}
 permissions:
   contents: read
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.11'
+      - run: >-
+          python -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes -r requirements-ci.txt
+      - name: Build from the workflow commit
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          dist="$RUNNER_TEMP/yadro-dist"
+          python -m build --no-isolation --outdir "$dist"
+          cd "$dist"
+          printf '%s\n' "$GITHUB_SHA" > SOURCE_COMMIT
+          sha256sum ./*.whl ./*.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        id: upload
+        with:
+          name: yadro-dist-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/yadro-dist
+          if-no-files-found: error
   wheel:
-    timeout-minutes: 15
+    needs: build
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with: {python-version: "3.11", cache: pip}
-      - run: python -m pip install --disable-pip-version-check build
-      - run: python -m build
-      - name: Install wheel outside checkout
-        shell: bash
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: ${{ runner.temp }}/yadro-dist
+          digest-mismatch: error
+      - name: Install and smoke test the wheel outside the checkout
+        shell: pwsh
         run: |
-          python -m venv "$RUNNER_TEMP/yadro-venv"
-          if [ "$RUNNER_OS" = "Windows" ]; then PY="$RUNNER_TEMP/yadro-venv/Scripts/python.exe"; BIN="$RUNNER_TEMP/yadro-venv/Scripts"; else PY="$RUNNER_TEMP/yadro-venv/bin/python"; BIN="$RUNNER_TEMP/yadro-venv/bin"; fi
-          "$PY" -m pip install --disable-pip-version-check dist/*.whl
-          cd "$RUNNER_TEMP"
-          "$BIN/yadro-guard" --version
-          "$BIN/yadro-guard" version
-          "$BIN/yadro-guard" mcp scan "$GITHUB_WORKSPACE/tests/fixtures/mcp-clean.json" --format json
+          $PSNativeCommandUseErrorActionPreference = $true
+          $dist = Join-Path $env:RUNNER_TEMP 'yadro-dist'
+          if ((Get-Content (Join-Path $dist 'SOURCE_COMMIT') -Raw).Trim() -cne $env:GITHUB_SHA) {
+            throw 'The distribution came from a different workflow commit.'
+          }
+          $wheel = @(Get-ChildItem -LiteralPath $dist -Filter '*.whl')
+          if ($wheel.Count -ne 1) { throw 'Expected exactly one wheel.' }
+          $venv = Join-Path $env:RUNNER_TEMP 'yadro-venv'
+          python -m venv $venv
+          $bin = Join-Path $venv ($IsWindows ? 'Scripts' : 'bin')
+          $python = Join-Path $bin ($IsWindows ? 'python.exe' : 'python')
+          & $python -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes -r requirements.txt
+          & $python -m pip install --disable-pip-version-check --no-index --no-deps $wheel[0].FullName
+          & $python -m pip check
+          $expectedVersion = & $python -c 'import importlib.metadata; print(importlib.metadata.version("yadro-guard"))'
+          $guard = Join-Path $bin ($IsWindows ? 'yadro-guard.exe' : 'yadro-guard')
+          $mcp = Join-Path $bin ($IsWindows ? 'yadro-guard-mcp.exe' : 'yadro-guard-mcp')
+          $manifest = Join-Path $env:GITHUB_WORKSPACE 'tests/fixtures/mcp-clean.json'
+          Set-Location -LiteralPath $env:RUNNER_TEMP
+          if ((& $guard --version) -cne $expectedVersion -or (& $guard version) -cne $expectedVersion) {
+            throw 'The CLI version differs from the installed distribution version.'
+          }
+          $scan = & $guard mcp scan $manifest --format json | ConvertFrom-Json
+          if ($scan.summary.tools -ne 0 -or $scan.findings.Count -ne 0) { throw 'Unexpected clean MCP scan.' }
+          if ((& $mcp scan $manifest) -cne 'MCP tool graph is policy-clean') { throw 'Unexpected MCP console output.' }

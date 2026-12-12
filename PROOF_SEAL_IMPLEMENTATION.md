@@ -1,61 +1,20 @@
-# Yadro Proof Seal: implementation status
+# Yadro Proof Seal implementation status
 
-## Phase 1 implemented
+## Implemented in this checkout
 
-- frozen, slotted typed evidence model;
-- canonical factories with duplicate rejection and UTF-8 ordering;
-- NFC/type/hash/bounds/path/span validation;
-- deterministic UTF-8 JSON serialization;
-- domain-separated module and call-site IDs;
-- content-addressed assumption IDs;
-- unsigned seal self-digest;
-- deterministic/adversarial tests and serialization benchmark.
+- The `src.proof_seal` library defines immutable evidence records, source and call-site identities, content-addressed assumptions, canonical UTF-8 JSON serialization and the seal self-digest.
+- The `src.proof_seal_verify` library checks the byte, depth and version limits, rejects duplicate object keys and then validates structure, ordering, identifiers and references.
+- `inspect_bytes` checks structure and references. `verify_bytes` also checks the seal self-digest and exact canonical bytes. Both return a structured result with unsigned trust state on success and a `YADRO-P1xxx` diagnostic on controlled validation failure.
+- Test fixtures cover deterministic serialization, identity vectors, invalid structures and byte mutations. The benchmark includes a non-empty seal with 32 call sites and eight assumptions.
 
-## Phase 2 implemented in stacked PR
+## Integration work
 
-- 1 MiB bounded byte input and strict UTF-8/BOM rejection;
-- non-recursive lexical depth scan before JSON parsing;
-- nested duplicate-key rejection;
-- bounded two-stage schema/policy/LLVM version preflight;
-- explicit strict validators for every schema object;
-- canonical ordering, uniqueness, span, fixpoint and reference checks;
-- Phase 1 typed reconstruction;
-- assumption content-ID verification;
-- seal digest comparison with `hmac.compare_digest`;
-- exact canonical-byte equality;
-- deterministic `inspect_bytes` and `verify_bytes` results with unsigned trust state;
-- stable `ЯДРО-П1xxx` diagnostics;
-- deterministic mutation corpus;
-- non-empty parse/verify benchmark fixture with 32 call sites and 8 assumptions.
+The compiler already has policy audit records, verified LLVM IR and native object emission. The current records do not populate the proof model. The verifier accepts only seal bytes and does not take source, policy, LLVM or object bytes as inputs.
 
-`inspect_bytes` validates structure but does not verify digest or canonical bytes. `verify_bytes` verifies consistency only. Neither establishes authenticity.
+1. Capture parser byte spans, the effective policy and typed call-site evidence.
+2. Normalize LLVM and bind the seal to source, effective policy, LLVM and exact artifact bytes.
+3. Implement bounded native artifact inspection and atomic seal output.
+4. Add CLI generation and verification, and exercise production and completeness invariants.
+5. Define an authenticated envelope and coordinate parity.
 
-## Existing integration inventory
-
-- `src/этика_v21.py`: bounded summaries, PC labels, sanitizer audit and mandates. Current audit records are not proof evidence.
-- `src/guard_impl.py`: invocation policy and diagnostics. Mutable runtime policy must become one immutable effective snapshot.
-- `src/mcp_guard_v2.py`: bounded graph and fixpoint metadata, not yet seal evidence.
-- `src/кодоген_verified.py`: verified LLVM and ABI symbols, not yet normalized or bound.
-- `src/main.py`: native emission, not yet coordinated with proof output.
-
-## Not implemented
-
-- CLI commands or file-reading surface;
-- Ethical Checker or MCP evidence export;
-- UTF-8 source spans from Lexer/Parser;
-- LLVM normalization runtime;
-- native artifact hash binding and ELF/Mach-O/COFF inspection;
-- atomic proof writer;
-- authenticated DSSE/Sigstore envelope;
-- English counterpart.
-
-## Next phases
-
-1. Lexer/Parser byte spans and immutable effective policy snapshot.
-2. Ethical Checker evidence export.
-3. LLVM/object binding, format inspection and atomic output.
-4. CLI integration.
-5. Standard authenticated envelope and English parity.
-
-Phase 2 is a library verifier, not a production-ready deployment verifier.
-
+The unsigned result can establish structural consistency of the recorded evidence. Authenticity, completeness and independent verification of source or artifact bindings remain outside the current library. [Proof Seal design](PROOF_SEAL.md)

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Scoped the project to the compiler, source CLI, static MCP scanner and standalone Proof Seal libraries.
+- Locked the runtime, test and build dependencies to published wheels with SHA-256 hashes.
+- Made release publication use the archived package from the verified tag's workflow run.
+
 ## [2.1.0] - 2026-07-10
 
 ### Ethical Analyzer v2.1
@@ -12,9 +18,9 @@
 ### Compiler and LLVM
 - Inferred `i64`, `bool`, and restricted `string` semantics.
 - Bool literals, mixed-type rejection, unreachable statement detection, and recursive inference fixpoint.
-- LLVM ABI v1 symbol mangling, extern arity validation, terminator-safe blocks, bool normalization, and verification on every successful compile.
+- LLVM ABI v1 symbol mangling, extern arity validation, typed boolean IR, terminator-safe blocks and verification on a successful compile.
 
-### Product
+### CLI and tooling
 - Installable `yadro-guard` and `yadro-guard-mcp` console commands.
 - Source scan/compile/audit/policy/version commands with isolated custom policies.
 - Text, JSON, and SARIF 2.1.0 with stable exit codes.
@@ -25,4 +31,4 @@
 GitHub-hosted Ubuntu medians: compile to verified IR 1.4378 ms, Ethical Analyzer 0.1742 ms, MCP scan 0.4222 ms.
 
 ## [2.0.0] - 2026-07-10
-Compiler hardening, reason-specific security regression tests, cross-platform CI, production audit, and commercial roadmap.
+Compiler hardening, reason-specific regression tests, cross-platform CI and a technical audit.

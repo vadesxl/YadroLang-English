@@ -1,19 +1,19 @@
 # Native ABI v1
 
-Yadro Guard emits C-compatible, collision-resistant symbols:
+| Symbol | Form |
+| --- | --- |
+| User function | `yadro_fn_<readable>_<sha256-prefix>` |
+| External policy function | `yadro_abi_v1_<readable>_<sha256-prefix>` |
+| Process entry wrapper | `main` |
 
-- user functions: `yadro_fn_<readable>_<sha256-prefix>`
-- policy/runtime functions: `yadro_abi_v1_<readable>_<sha256-prefix>`
-- native process entry remains `main`
+The readable segment is diagnostic. The 16-hex SHA-256 prefix derives from the complete UTF-8 source name.
 
-The readable segment is diagnostic only; the 16-hex SHA-256 prefix binds the complete UTF-8 source name. Parameters and returns use inferred LLVM scalar types. Policy sources, sinks and sanitizers currently return signed i64. Boolean values stay i1 internally and follow inferred signatures.
+User-function parameters, local storage and returns preserve inferred LLVM types. Source `i64` uses LLVM `i64`, and `bool` uses LLVM `i1` across typed loads, stores, user calls and user returns. Numeric printing zero-extends `bool` to `i64` for the `printf` argument. The native wrapper calls the source `main()`, prints its numeric result and returns process status `i32 0`.
 
-Each external source name has exactly one signature per module. A mismatch fails code generation. Native smoke tests compile Yadro source, emit an object, link C runtime stubs, execute the binary, and verify output on Ubuntu, Windows and macOS.
+External policy functions take and return signed `i64` values, represented by `int64_t` in C stubs. A source `bool` argument to a policy API is a type error. Every external name has one signature per module. [Type system](TYPE_SYSTEM.md)
 
-## Windows toolchain contract
+## Windows toolchain
 
-Windows native object generation requires a supported `clang` LLVM toolchain in `PATH`. Yadro passes verified LLVM IR to clang with the host target triple, enforces a finite 30-second object-emission timeout, and rejects output without AMD64 COFF machine magic (`0x8664`). The C linker and native smoke executable also have finite timeouts. Missing compilers are hard failures, never skipped tests.
+Windows object emission requires a compatible `clang` in `PATH` and passes verified IR with the host target triple. The compiler applies a 30-second emission timeout and requires the AMD64 COFF machine signature `0x8664`. The installed clang must accept the IR emitted by the pinned llvmlite release.
 
-The installed clang must accept the LLVM IR emitted by the installed llvmlite version. A version mismatch or timeout is reported as a controlled compilation error.
-
-Runtime stubs are test fixtures, not a trusted sanitizer implementation. Declassification remains a compile-time policy decision.
+The native smoke test compiles Yadro source, links C fixtures, and checks output on Linux, Windows and macOS. It requires a C compiler and linker, including LLD on Windows. The linked fixtures illustrate the external ABI. A deployment supplies and assesses its own sanitizer and policy runtime implementations.

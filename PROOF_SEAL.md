@@ -1,14 +1,14 @@
 # Yadro Proof Seal v1
 
-Status: normative design until public v1 freeze, not an implemented command and not a release claim.
+This document describes the v1 design before the public schema freeze. The standalone model and byte verifier are implemented. Compiler and CLI integration are planned. [Implementation status](PROOF_SEAL_IMPLEMENTATION.md)
 
 ## Purpose and scope
 
-The Yadro Proof Seal (`.yproof`) is a deterministic compile-time evidence artifact. It links successful policy analysis to a verified LLVM module and the exact bytes of a native object. The Seal proves only a versioned policy contract relative to the listed assumptions — not general AI ethicality, not completeness, and not a whole-program formal proof.
+The Yadro Proof Seal (`.yproof`) is a proposed deterministic compile-time artifact for a versioned policy contract. The intended producer binds policy analysis evidence to a verified LLVM module and the exact bytes of a native object, subject to the recorded assumptions.
 
-V1 core is unsigned. Self-digest detects corruption/mismatch, but not authenticity or provenance. Machine-readable trust state: `{"mode":"unsigned","authenticity":"not-provided"}`. `inspect` is not a security gate. DSSE/Sigstore is a future separate phase.
+The current core is unsigned and records `{"mode":"unsigned","authenticity":"not-provided"}`. Its self-digest detects inconsistency within the document. An authenticated envelope is planned.
 
-## Pipeline
+## Planned compiler pipeline
 
 ```text
 source -> parse -> semantics/types -> Ethical Checker -> immutable evidence
@@ -20,13 +20,13 @@ source -> parse -> semantics/types -> Ethical Checker -> immutable evidence
                                     canonical seal -> atomic write
 ```
 
-The Seal is absent on policy violation, LLVM failure, or object emission failure.
+The planned producer emits the seal only after policy analysis, LLVM verification and object emission succeed.
 
 ## Two-stage verifier dispatch
 
 Verifier bounded preflight:
 
-1. reads no more than 1 MiB;
+1. accepts an in-memory byte string of at most 1 MiB;
 2. parses JSON with duplicate-key rejection and depth 16;
 3. extracts only `schema`, `subject.policy_schema_version`, `subject.llvm_normalization_version` as bounded strings;
 4. selects the exact validator/canonicalizer tuple;
@@ -61,13 +61,13 @@ Received document bytes must match the canonical encoding. Self-digest is not au
 
 ## Bounds
 
-V1: seal 1 MiB, depth 16, 10,000 call sites, 256 entries, 2,000 assumptions, 32 values per semantic set, 256 UTF-8 bytes per identifier, 512 UTF-8 bytes per diagnostic module path. Bounds are checked before proportional allocation.
+The verifier checks the byte length and JSON depth before parsing. The schema limits the seal to 1 MiB, JSON depth to 16, call sites to 10,000, entry points to 256, and assumptions to 2,000. Most semantic sets accept 32 values. Identifiers and diagnostic module paths accept at most 256 and 512 UTF-8 bytes respectively.
 
 ## Subject binding
 
-Subject stores visible `policy_schema_version = yadro-policy-1.0`, `llvm_normalization_version = yadro-llvm-normalization-1.0`, exact source/policy/normalized LLVM/artifact SHA-256, target triple, and artifact kind. The verifier never substitutes current defaults.
+The subject records `policy_schema_version = yadro-policy-1.0`, `llvm_normalization_version = yadro-llvm-normalization-1.0`, SHA-256 digest claims for source, policy, normalized LLVM and artifact bytes, the target triple and the artifact kind. The verifier uses the serialized versions.
 
-Without source/IR, the verifier independently confirms only the available bindings; source/LLVM/analysis remain compiler attestations whose authenticity depends on the trust mode.
+The byte verifier validates the shape of the subject's digests. Independent comparison against the source, policy, LLVM and artifact bytes is planned.
 
 ## Stable evidence identities
 
@@ -101,21 +101,19 @@ A diagnostic module path is not an identity, uses `/`, is relative, and forbids 
 
 ## Evidence model
 
-Typed immutable evidence comes from the Ethical Checker. Each reachable effectful call records content-bound identity/span, caller/callee ABI, reachable entries, required/declared capabilities, incoming/outgoing labels, sanitizers/declassification, policy rules, implicit labels, assumptions, and `allowed` status. A violation produces diagnostics and no seal.
+The library defines immutable records for call sites. Each record contains content-bound identity and span, caller and callee, reachable entries, required and declared capabilities, incoming and outgoing labels, sanitizers and declassification, policy rules, implicit labels, assumptions and `allowed` status. Populating those records from the compiler is planned.
 
 An external assumption stores content ID, ABI symbol/signature, capability, taint transform, trusted-sanitizer flag, ownership/lifetime, no-retain, and optional implementation digest. The compiler proves properties only relative to these assumptions.
 
-## Identity is not completeness
+## Evidence coverage
 
-The verifier confirms the identity of only the recorded call sites. A malicious or buggy producer can still omit evidence. Completeness requires future compiler integration and coverage invariants. `verify_bytes` confirms consistency, not authenticity. No part of the v1 unsigned seal claims production readiness or a formal proof of general ethicality.
+The verifier recomputes the identities of the recorded call sites. Establishing coverage of all relevant calls requires compiler integration and coverage invariants.
 
 ## Offline verifier
 
-The verifier uses no network, no plugins, and does not execute the artifact. It checks schema, bounds, NFC/scalars, ordering, paths, content IDs, canonical bytes, self/policy/artifact digests, and bounded object headers. ELF/Mach-O/COFF format/machine must match the artifact kind and target triple. Filename is not proof.
+The library uses only the supplied seal bytes. `inspect_bytes` checks the schema, bounds, Unicode constraints, ordering, paths, content IDs and references. `verify_bytes` adds checks of the self-digest and exact canonical bytes. Both return structured results. Controlled failures use `YADRO-P1xxx` diagnostics.
 
-## Exit classes
-
-`0` structural/binding match with trust state; `2` compile-time policy violation; `3` malformed/unsupported/mismatch; `4` internal failure.
+The planned artifact verifier will also read external inputs and check their digests and bounded ELF, Mach-O or COFF headers against the recorded target. CLI integration remains planned.
 
 ## Required tests
 
@@ -126,7 +124,8 @@ The verifier uses no network, no plugins, and does not execute the artifact. It 
 - forged call-site ID with recomputed outer seal fails;
 - mutation of frontend/module/caller/callee/semantic_kind/span/ordinal is detected;
 - identity domain separation for module/call-site/assumption;
-- path, reference, artifact/policy/target swaps fail;
+- path and reference changes fail;
+- artifact, policy and target swaps fail once artifact verification is implemented;
 - Linux/macOS/Windows, no skips, hard failures, and finite timeouts.
 
 ## Phases
@@ -137,5 +136,5 @@ The verifier uses no network, no plugins, and does not execute the artifact. It 
 4. Ethical Checker/MCP export and completeness invariants.
 5. Standard authenticated envelope and English parity.
 
-Each phase passes a separate exact-head review. This document implements no commands.
+The current implementation covers phases 1 and 2. [Implementation status](PROOF_SEAL_IMPLEMENTATION.md)
 

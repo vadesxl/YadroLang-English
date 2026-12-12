@@ -1,188 +1,105 @@
-name: YADRO CI
-
-on: [push, pull_request]
-
+name: Yadro CLI examples
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
 jobs:
-  build:
+  examples:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          python-version: '3.10'
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
-      - name: LLVM IR
-        run: python -m src.main examples/test.yad --ir
-
-      - name: Native build and run
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.11'
+      - run: >-
+          python -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes -r requirements.txt
+      - name: Compile accepted examples to verified IR
+        shell: bash
         run: |
-          python -m src.main examples/test.yad
-          cc kernel.o -o kernel
-          echo "=== Running the native YadroLang binary ==="
-          ./kernel
-
-      - name: Ethical export compiles
-        run: python -m src.main examples/safe.yad --ir
-
-      - name: Block - no mandate
-        run: |
-          if python -m src.main examples/dangerous.yad; then
-            echo "FAIL: code without mandate compiled (should have failed)!"; exit 1
-          else echo "OK: mandate is required."; fi
-
-      - name: Block - leak personal data
-        run: |
-          if python -m src.main examples/leak.yad; then
-            echo "FAIL: leak compiled (should have failed)!"; exit 1
-          else echo "OK: taint blocked the leak."; fi
-
-      - name: Block - leak through initializer
-        run: |
-          if python -m src.main examples/leak_into_assignment.yad; then
-            echo "FAIL: leak in assignment passed!"; exit 1
-          else echo "OK: taint caught leak in initializer."; fi
-
-      - name: Block - leak through zero-iteration loop
-        run: |
-          if python -m src.main examples/leak_into_loop.yad; then
-            echo "FAIL: leak through loop passed through!"; exit 1
-          else echo "OK: taint persists through a not-taken loop."; fi
-
-      - name: Block - interprocedural leak through parameter
-        run: |
-          if python -m src.main examples/exploit_parameter.yad; then
-            echo "FAIL: leak through parameter passed through!"; exit 1
-          else echo "OK: interprocedural leak caught."; fi
-
-      - name: Block - double indirection
-        run: |
-          if python -m src.main examples/edge_double.yad; then
-            echo "FAIL: leak through two levels passed!"; exit 1
-          else echo "OK: transitive leak caught."; fi
-
-      - name: Block - sink inside if condition
-        run: |
-          if python -m src.main examples/codex_condition.yad; then
-            echo "FAIL: leak in condition passed!"; exit 1
-          else echo "OK: sink in condition caught."; fi
-
-      - name: Block - leak with zero-iteration loop
-        run: |
-          if python -m src.main examples/codex_loop0.yad; then
-            echo "FAIL: leak with zero-iteration loop passed!"; exit 1
-          else echo "OK: taint on parameter preserved."; fi
-
-      - name: Acceptance - tainted but non-leaking parameter compiles
-        run: python -m src.main examples/edge_safe_parameter.yad --ir
-
-      - name: Acceptance - sanitized-through-parameter compiles
-        run: python -m src.main examples/edge_sanitizer.yad --ir
-
-      - name: Block - spoofing a built-in sanitizer (#8)
-        run: |
-          for f in substitution_sanitizer substitution_hash; do
-            if python -m src.main examples/$f.yad; then
-              echo "FAIL: $f compiled (should have failed)!"; exit 1
-            else echo "OK: $f blocked as expected."; fi
+          for example in test safe edge_safe_parameter edge_sanitizer audit_safe_sanitize \
+            implicit_flow_safe sanitizer_encrypt sanitizer_redact; do
+            python -m src.guard_cli compile "examples/$example.yad" --ir > "$RUNNER_TEMP/$example.ll"
+            grep -F 'define i32 @"main"()' "$RUNNER_TEMP/$example.ll"
           done
-
-      - name: Audit - 11 vectors must be blocked
+      - name: Link and run the native sample
+        shell: bash
         run: |
-          for f in audit_pipe audit_source_inside audit_binary audit_nested_sink audit_mandate_deep audit_alias_original audit_loop_accumulation audit_sink_into_condition audit_sanitize_overwrite audit_double_pipe audit_parameter_into_sink; do
-            if python -m src.main examples/$f.yad; then
-              echo "FAIL: $f compiled (security hole)!"; exit 1
-            else echo "OK: $f blocked as expected."; fi
-          done
-
-      - name: Audit - honest sanitizer compiles
-        run: python -m src.main examples/audit_safe_sanitize.yad --ir
-
-      - name: Block - entry point validation (3 bugs)
+          python -m src.guard_cli compile examples/test.yad -o "$RUNNER_TEMP/kernel.o"
+          cc "$RUNNER_TEMP/kernel.o" -o "$RUNNER_TEMP/kernel"
+          "$RUNNER_TEMP/kernel" > "$RUNNER_TEMP/yadro-native.txt"
+          diff -u <(printf '%s\n' 'Hello, YadroLang!' '42' 'Result main(): 120') "$RUNNER_TEMP/yadro-native.txt"
+      - name: Check custom policy validation
+        shell: bash
         run: |
-          for f in without_point_entry main_with_parameter duplicate_main; do
-            if python -m src.main examples/$f.yad; then
-              echo "FAIL: $f compiled (should have failed)!"; exit 1
-            else echo "OK: $f rejected as expected."; fi
-          done
-
-      - name: Block - call semantics (4 bugs)
+          python -m src.guard_cli policy check policies/example.json
+          python -m src.guard_cli scan examples/test.yad --policy policies/example.json
+          printf '%s\n' '{"version":"1.0","unexpected":{}}' > "$RUNNER_TEMP/invalid-policy.json"
+          status=0
+          output=$(python -m src.guard_cli policy check "$RUNNER_TEMP/invalid-policy.json" 2>&1) || status=$?
+          if [[ "$status" -ne 3 || "$output" != "invalid policy: unknown policy fields: ['unexpected']" ]]; then
+            printf 'Invalid policy expected exit 3 and unknown field diagnostic. Got exit %s: %s\n' "$status" "$output" >&2
+            exit 1
+          fi
+      - name: Match each rejected example to its exit status and diagnostic
+        shell: bash
         run: |
-          for f in call_unknown arity_few arity_many lexer_unknown_character; do
-            if python -m src.main examples/$f.yad; then
-              echo "FAIL: $f compiled (should have failed)!"; exit 1
-            else echo "OK: $f rejected as expected."; fi
-          done
-
-      - name: Block - division by zero and i64 overflow
-        run: |
-          for f in division_on_zero overflow_i64; do
-            if python -m src.main examples/$f.yad; then
-              echo "FAIL: $f compiled (should have failed)!"; exit 1
-            else echo "OK: $f rejected as expected."; fi
-          done
-
-      - name: v2.0 - Block implicit flow leak
-        run: |
-          if python -m src.main examples/implicit_flow_leak.yad; then
-            echo "FAIL: implicit flow leak compiled!"; exit 1
-          else echo "OK: implicit flow leak blocked."; fi
-
-      - name: v2.0 - Block implicit flow nested
-        run: |
-          if python -m src.main examples/implicit_flow_nested.yad; then
-            echo "FAIL: nested implicit flow compiled!"; exit 1
-          else echo "OK: nested implicit flow blocked."; fi
-
-      - name: v2.0 - Accept implicit flow safe
-        run: python -m src.main examples/implicit_flow_safe.yad --ir
-
-      - name: v2.0 - Block multi-label PII leak
-        run: |
-          if python -m src.main examples/multi_label_pii.yad; then
-            echo "FAIL: PII multi-label leak compiled!"; exit 1
-          else echo "OK: PII multi-label leak blocked."; fi
-
-      - name: v2.0 - Block multi-label financial leak
-        run: |
-          if python -m src.main examples/multi_label_financial.yad; then
-            echo "FAIL: financial multi-label leak compiled!"; exit 1
-          else echo "OK: financial multi-label leak blocked."; fi
-
-      - name: v2.0 - Block multi-label health leak
-        run: |
-          if python -m src.main examples/multi_label_health.yad; then
-            echo "FAIL: health multi-label leak compiled!"; exit 1
-          else echo "OK: health multi-label leak blocked."; fi
-
-      - name: v2.0 - Block multi-label credentials leak
-        run: |
-          if python -m src.main examples/multi_label_credentials.yad; then
-            echo "FAIL: credentials multi-label leak compiled!"; exit 1
-          else echo "OK: credentials multi-label leak blocked."; fi
-
-      - name: v2.0 - Block leak chain
-        run: |
-          if python -m src.main examples/leak_chain.yad; then
-            echo "FAIL: leak chain compiled!"; exit 1
-          else echo "OK: leak chain blocked."; fi
-
-      - name: v2.0 - Block location leak
-        run: |
-          if python -m src.main examples/location_leak.yad; then
-            echo "FAIL: location leak compiled!"; exit 1
-          else echo "OK: location leak blocked."; fi
-
-      - name: v2.0 - Block DB write leak
-        run: |
-          if python -m src.main examples/db_write_leak.yad; then
-            echo "FAIL: DB write leak compiled!"; exit 1
-          else echo "OK: DB write leak blocked."; fi
-
-      - name: v2.0 - Block log PII leak
-        run: |
-          if python -m src.main examples/log_pii_leak.yad; then
-            echo "FAIL: log PII leak compiled!"; exit 1
-          else echo "OK: log PII leak blocked."; fi
+          while IFS='|' read -r example expected_status diagnostic; do
+            status=0
+            output=$(python -m src.guard_cli scan "examples/$example.yad" 2>&1) || status=$?
+            if [[ "$status" -ne "$expected_status" || "$output" != *"$diagnostic"* ]]; then
+              printf '%s expected exit %s and %s. Got exit %s: %s\n' "$example" "$expected_status" "$diagnostic" "$status" "$output" >&2
+              exit 1
+            fi
+            printf '%s exit %s matched %s\n' "$example" "$status" "$diagnostic"
+          done <<'CASES'
+          dangerous|2|[YADRO-E2201]
+          no_mandate_db|2|[YADRO-E2201]
+          leak|2|[YADRO-E2301]
+          leak_into_assignment|2|[YADRO-E2301]
+          leak_into_loop|2|[YADRO-E2301]
+          leak_through_return_value|2|[YADRO-E2301]
+          exploit_parameter|2|[YADRO-E2303]
+          edge_double|2|[YADRO-E2303]
+          codex_condition|2|[YADRO-E2303]
+          codex_loop0|2|[YADRO-E2303]
+          substitution_sanitizer|2|[YADRO-E2101]
+          substitution_sanitizer's|2|[YADRO-E2101]
+          substitution_hash|2|[YADRO-E2101]
+          audit_pipe|2|[YADRO-E2301]
+          audit_source_inside|2|[YADRO-E2301]
+          audit_binary|2|[YADRO-E2301]
+          audit_nested_sink|2|[YADRO-E2301]
+          audit_mandate_deep|2|[YADRO-E2202]
+          audit_alias_original|2|[YADRO-E2301]
+          audit_loop_accumulation|2|[YADRO-E2301]
+          audit_sink_into_condition|2|[YADRO-E2301]
+          audit_sanitize_overwrite|2|[YADRO-E2301]
+          audit_double_pipe|2|[YADRO-E2301]
+          audit_parameter_into_sink|2|[YADRO-E2303]
+          without_point_entry|3|No entry point: program must declare function 'main'.
+          main_with_parameter|3|Entry point 'main' must not accept parameters.
+          duplicate_main|3|Function 'main' is declared more than once
+          call_unknown|3|Unknown function 'not_such'
+          arity_few|3|Function 'f' expects 2 argument(s), got 1
+          arity_many|3|Function 'f' expects 1 argument(s), got 3
+          lexer_unknown_character|3|Unknown character '@'
+          division_on_zero|3|Division by zero
+          overflow_i64|3|is outside i64
+          implicit_flow_leak|2|[YADRO-E2302]
+          implicit_flow_nested|2|[YADRO-E2302]
+          multi_label_pii|2|[YADRO-E2301]
+          multi_label_financial|2|[YADRO-E2301]
+          multi_label_health|2|[YADRO-E2301]
+          multi_label_credentials|2|[YADRO-E2301]
+          leak_chain|2|[YADRO-E2301]
+          location_leak|2|[YADRO-E2301]
+          db_write_leak|2|[YADRO-E2301]
+          log_pii_leak|2|[YADRO-E2301]
+          CASES

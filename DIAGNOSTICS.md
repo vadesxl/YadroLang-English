@@ -1,13 +1,15 @@
 # Diagnostics
 
-Stable families:
+| Family | Meaning |
+| --- | --- |
+| `YADRO-SOURCE` | Source or input error without a specialized code |
+| `YADRO-T2xxx` | Type and reachability errors in the compiler |
+| `YADRO-E21xx` | Reserved policy symbols |
+| `YADRO-E22xx` | Capability mandate violations |
+| `YADRO-E23xx` | Explicit, interprocedural or control-flow violations |
+| `YADRO-E29xx` | Bounded-analysis convergence failures or other policy errors |
+| `YADRO-MCP-2301` | Sensitive labels reach a privileged MCP tool |
+| `YADRO-MCP-2401` | An MCP tool meets or exceeds the capability threshold |
+| `YADRO-P1xxx` | Proof Seal verifier library diagnostics |
 
-- `YADRO-T1xxx`: type and reachability errors.
-- `YADRO-E21xx`: reserved policy symbols.
-- `YADRO-E22xx`: capability mandate violations.
-- `YADRO-E23xx`: explicit/interprocedural/implicit information-flow violations.
-- `YADRO-E29xx`: bounded-analysis convergence failures.
-- `YADRO-MCP-23xx`: MCP sensitive-flow violations.
-- `YADRO-MCP-24xx`: excessive agency.
-
-CLI exits: 0 success, 2 policy violation, 3 source/policy-format error, 4 internal compiler error.
+Source diagnostics use stderr. MCP findings use stdout and MCP input errors use stderr. [CLI reference](CLI.md) · [Proof Seal status](PROOF_SEAL_IMPLEMENTATION.md)

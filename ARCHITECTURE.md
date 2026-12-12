@@ -1,10 +1,12 @@
 # Architecture
 
-`source -> Lexer -> Parser/AST -> semantic checks -> type inference -> Ethical Analyzer -> LLVM CodeGen -> verified IR -> native object`
+```text
+.yad source -> lexer -> parser -> semantic checks -> type inference
+            -> policy analysis -> LLVM generation and verification -> native object
+```
 
-Yadro Guard adds two product surfaces:
+The `src.guard_cli` module implements source scan, compile, audit, policy and version commands. It delegates MCP graph scanning to `src.mcp_guard_v2`, which validates the versioned Yadro manifest and propagates labels across declared edges. Source scan and compile use the compiler pipeline. Audit performs semantic and policy checks and returns the analyzer's records. [CLI reference](CLI.md) · [MCP schema](MCP_SCHEMA.md)
 
-- `src.guard`: source scan/compile/audit, custom JSON policy, JSON and SARIF diagnostics.
-- `src.mcp_guard`: static analysis of the versioned Yadro MCP tool-graph schema.
+The source analyzer uses a finite sensitivity lattice, label-preserving return and parameter summaries, control-flow labels and bounded fixpoints. A command can load an effective policy for its invocation. [Policy specification](POLICY_SPEC.md)
 
-The Ethical Analyzer uses a finite sensitivity lattice, label-preserving return/parameter summaries, PC labels for implicit flow, and bounded fixpoints. LLVM ABI v1 normalizes booleans to i64 across storage/call/return boundaries and mangles user/extern symbols deterministically.
+LLVM code generation stores user `bool` values as `i1` and retains `i1` in user-function signatures and returns. The numeric printing path extends `i1` to `i64` for `printf`. External policy functions use `i64` arguments and returns. ABI symbols are mangled deterministically. [Native ABI](ABI.md)
