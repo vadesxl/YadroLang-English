@@ -33,13 +33,10 @@ class SemanticWorkflowTests(unittest.TestCase):
         self.assertIn("permissions:\n  contents: read", self.text)
         self.assertNotRegex(self.text, r"contents:\s*write")
 
-    def test_push_and_pull_paths_match(self):
-        pull = self.text.split("  pull_request:\n", 1)[1].split("  push:\n", 1)[0]
-        push = self.text.split("  push:\n", 1)[1].split("  schedule:\n", 1)[0]
-        self.assertEqual(
-            set(re.findall(r"(?m)^      - (.+)$", pull)),
-            set(re.findall(r"(?m)^      - (.+)$", push)),
-        )
+    def test_required_snapshot_check_runs_on_every_pull_request(self):
+        triggers = self.text.split("  schedule:\n", 1)[0]
+        self.assertIn("\n  pull_request:\n  push:\n    branches: [main]\n", triggers)
+        self.assertNotRegex(triggers, r"(?m)^    paths(?:-ignore)?:")
 
     def test_snapshot_and_freshness_have_separate_jobs(self):
         self.assertIn("snapshot-parity:", self.text)

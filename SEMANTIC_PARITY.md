@@ -6,7 +6,7 @@ This check does **not** prove full compiler equivalence, identical LLVM IR, iden
 
 ## Two separate signals
 
-`snapshot-parity` is the mandatory reproducible check. It compares the current checkout with one reviewed, immutable counterpart commit and verifies that both copies of `check_parity.py` are byte-identical. Green means this exact pair of snapshots has the same declared surface. It does not mean both live `main` branches are currently equal.
+`snapshot-parity` runs on every pull request and on pushes to `main`. It compares the current checkout with one reviewed, immutable counterpart commit and verifies that both copies of `check_parity.py` are byte-identical. A passing check records that these two snapshots have the same declared surface.
 
 `pin-freshness` reads only counterpart Git reference metadata with `git ls-remote`; it never checks out or executes moving-branch code. A stale pin emits a visible warning so pin rot cannot stay silent, while the security-sensitive parity result remains reproducible.
 
@@ -18,7 +18,7 @@ From the English repository root, check out the counterpart commit listed as `CO
 
 ```bash
 git clone --no-checkout https://github.com/vadesxl/YadroLang.git ../YadroLang-parity
-git -C ../YadroLang-parity checkout --detach 7cd24ed29a2a0aab4279710008791a57d644665c
+git -C ../YadroLang-parity checkout --detach 618380186c4a65cdf5b762c983947a7f75f9be5c
 python tools/check_validator_identity.py tools/check_parity.py ../YadroLang-parity/tools/check_parity.py
 python tools/check_parity.py spec/semantic_surface.json ../YadroLang-parity/spec/semantic_surface.json
 python -m unittest tests.test_semantic_parity tests.test_semantic_workflow -v

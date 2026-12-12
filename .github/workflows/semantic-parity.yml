@@ -1,24 +1,8 @@
 name: Semantic surface parity
 on:
   pull_request:
-    paths:
-      - spec/semantic_surface.json
-      - tools/check_parity.py
-      - tools/check_validator_identity.py
-      - tests/test_semantic_parity.py
-      - tests/test_semantic_workflow.py
-      - SEMANTIC_PARITY.md
-      - .github/workflows/semantic-parity.yml
   push:
     branches: [main]
-    paths:
-      - spec/semantic_surface.json
-      - tools/check_parity.py
-      - tools/check_validator_identity.py
-      - tests/test_semantic_parity.py
-      - tests/test_semantic_workflow.py
-      - SEMANTIC_PARITY.md
-      - .github/workflows/semantic-parity.yml
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
@@ -27,7 +11,7 @@ permissions:
   contents: read
 env:
   COUNTERPART_REPOSITORY: vadesxl/YadroLang
-  COUNTERPART_PIN: 7cd24ed29a2a0aab4279710008791a57d644665c
+  COUNTERPART_PIN: 618380186c4a65cdf5b762c983947a7f75f9be5c
 jobs:
   snapshot-parity:
     runs-on: ubuntu-latest
