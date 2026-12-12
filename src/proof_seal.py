@@ -1,8 +1,11 @@
-# -*- coding: utf-8 -*-
 """Phase 1 Yadro Proof Seal: immutable evidence and canonical serialization."""
-from dataclasses import dataclass,fields
-import hashlib,json,re,unicodedata
-from typing import Iterable
+import hashlib
+import json
+import re
+import unicodedata
+from collections.abc import Iterable
+from dataclasses import dataclass, fields
+
 MAX_SEAL_BYTES=1_048_576;MAX_CALL_SITES=10_000;MAX_ENTRY_POINTS=256;MAX_ASSUMPTIONS=2_000;MAX_SEMANTIC_SET=32;MAX_IDENTIFIER_BYTES=256;MAX_PATH_BYTES=512;MAX_SAFE_INTEGER=9_007_199_254_740_991
 SCHEMA="yadro-proof-seal-1.0";POLICY_VERSION="yadro-policy-1.0";LLVM_NORMALIZATION_VERSION="yadro-llvm-normalization-1.0";_HEX=re.compile(r"^[0-9a-f]{64}$")
 class ProofSealError(ValueError):pass
@@ -41,7 +44,7 @@ def canonical_strings(values:Iterable[str],name,max_items=MAX_SEMANTIC_SET):
  return tuple(sorted(checked,key=_sort_key))
 def safe_path(value):
  value=_text(value,"module_path",MAX_PATH_BYTES)
- if value.startswith("/") or "\\" in value or re.match(r"^[A-Za-z]:",value) or value.startswith("//") or any(part in ("",".","..") for part in value.split("/")):raise ProofSealError("unsafe module_path")
+ if value.startswith("/") or "\\" in value or re.match(r"^[A-Za-z]:",value) or any(part in ("",".","..") for part in value.split("/")):raise ProofSealError("unsafe module_path")
  return value
 def _canonical_mapping(mapping):
  try:text=json.dumps(mapping,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False)

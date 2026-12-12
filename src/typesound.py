@@ -1,6 +1,7 @@
-# -*- coding: utf-8 -*-
 """Return-path soundness extension for the canonical type checker."""
-from src.typesys import TypeChecker,TypeCheckError
+from src.typesys import TypeChecker, TypeCheckError
+
+
 class SoundTypeChecker(TypeChecker):
  def _function(self,function):
   signature=self.signatures[function.name];env=dict(zip(function.parameters,signature["params"]));returns=[];terminated=self._body(function.body,env,returns)

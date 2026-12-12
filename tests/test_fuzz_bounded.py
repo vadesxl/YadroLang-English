@@ -1,12 +1,14 @@
 import random
 import string
 import unittest
+
 from src.lexer import Lexer, LexerError
 from src.syntax import Parser, ParserError
 
+
 class BoundedFuzzTests(unittest.TestCase):
  def test_deterministic_lexer_corpus(self):
-  rng=random.Random(20260710);alphabet=string.ascii_letters+string.digits+' _#\n{}()[],+-*/<>=\".Жя'
+  rng=random.Random(20260710);alphabet=string.ascii_letters+string.digits+' _#\n{}()[],+-*/<>=\".\u0416\u044f'
   for _ in range(300):
    text=''.join(rng.choice(alphabet) for _ in range(rng.randrange(0,160)))
    try:Lexer(text).tokens()

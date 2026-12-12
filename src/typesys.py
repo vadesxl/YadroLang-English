@@ -1,6 +1,18 @@
-# -*- coding: utf-8 -*-
 """Strict inferred i64/bool/string type system."""
-from src.syntax import NumberLit,StringLit,BoolLit,Ident,Binary,Call,Let,Assign,Return,If,While
+from src.syntax import (
+ Assign,
+ Binary,
+ BoolLit,
+ Call,
+ Ident,
+ If,
+ Let,
+ NumberLit,
+ Return,
+ StringLit,
+ While,
+)
+
 I64,BOOL,STRING,UNKNOWN="i64","bool","string","unknown"
 class TypeCheckError(RuntimeError):
  def __init__(self,message,line=0,code="YADRO-T2000"):self.code=code;super().__init__(f"[{code}] {message} (line {line})")

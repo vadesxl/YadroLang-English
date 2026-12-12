@@ -1,5 +1,11 @@
-import copy,json,subprocess,sys,tempfile,unittest
+import copy
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
 from pathlib import Path
+
 from tools.check_parity import configure_utf8
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -19,7 +25,7 @@ class SemanticParityTests(unittest.TestCase):
    tmp=Path(tmp);a=tmp/"left.json";b=tmp/"right.json"
    a.write_text(json.dumps(self.base if left is None else left,ensure_ascii=False),encoding="utf-8")
    b.write_text(right_raw if right_raw is not None else json.dumps(self.other if right is None else right,ensure_ascii=False),encoding="utf-8")
-   return subprocess.run([sys.executable,str(SCRIPT),str(a),str(b)],capture_output=True,encoding="utf-8",errors="strict")
+   return subprocess.run([sys.executable,str(SCRIPT),str(a),str(b)],capture_output=True,encoding="utf-8",errors="strict",check=False)
  def assert_error(self,result,text):
   self.assertEqual(1,result.returncode,result.stdout+result.stderr);self.assertIn("parity error:",result.stderr);self.assertIn(text,result.stderr)
  def test_real_manifest_pair_passes(self):

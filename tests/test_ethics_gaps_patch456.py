@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Behavioral regressions for PATCH 4-6 (continuation of issue #47).
 
 PATCH 1-3 are already applied in `src/ethics_flow.py` (class
@@ -28,8 +27,8 @@ missing block (or a false block, for PATCH 4).
 """
 import unittest
 
-from src.main import compile
 from src.ethics import EthicalError
+from src.main import compile
 
 
 class BehavioralTestBase(unittest.TestCase):

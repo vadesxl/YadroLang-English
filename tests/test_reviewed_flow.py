@@ -1,15 +1,16 @@
 """Behavioral regressions found while reviewing the preserved fix branches."""
 import io
 import json
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
-from src.main import compile
+
 from src.ethics import EthicalError
+from src.guard_cli import run
+from src.main import compile
 from src.typesys import TypeCheckError
 
-from src.guard_cli import run
 
 class ReviewedFlowTests(unittest.TestCase):
     def test_helper_branch_assignment(self):

@@ -1,6 +1,9 @@
-import json,unittest
+import unittest
+
 from src.proof_seal_verify import *
-from tests.proof_verify_fixtures import valid_bytes,parsed,encoded
+from tests.proof_verify_fixtures import encoded, parsed, valid_bytes
+
+
 class ProofVerifyCanonicalTests(unittest.TestCase):
  def test_inspect_vs_verify(self):
   inspected=inspect_bytes(valid_bytes());verified=verify_bytes(valid_bytes());self.assertTrue(inspected.valid);self.assertFalse(inspected.verified);self.assertTrue(verified.verified);self.assertEqual("unsigned",verified.trust_mode);self.assertEqual("not-provided",verified.authenticity)

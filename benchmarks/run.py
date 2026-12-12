@@ -12,7 +12,8 @@ from pathlib import Path
 from src.ethics import EthicalAnalyzer
 from src.lexer import Lexer
 from src.main import compile
-from src.mcp_guard_v2 import EXIT_OK, run as run_mcp
+from src.mcp_guard_v2 import EXIT_OK
+from src.mcp_guard_v2 import run as run_mcp
 from src.syntax import Parser
 
 SOURCE = """fn helper(x) { if x > 2 { return x * 2 } else { return x + 1 } }

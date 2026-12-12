@@ -1,14 +1,21 @@
-# -*- coding: utf-8 -*-
 """YadroLang compiler pipeline: parse, semantics, types, ethics, LLVM."""
-import os,shutil,subprocess,sys,tempfile
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
 from llvmlite import binding as llvm
-from src.lexer import Lexer,LexerError
-from src.syntax import Parser,ParserError,Call,NumberLit,Binary
-from src.ethics import EthicalAnalyzer,EthicalError
+
+from src.codegen import Codegen, CodegenError
+from src.ethics import EthicalAnalyzer, EthicalError
 from src.ethics_v21 import DEFAULT_POLICY
-from src.typesys import TypeCheckError
+from src.lexer import Lexer, LexerError
+from src.syntax import Binary, Call, NumberLit, Parser, ParserError
 from src.typesound import SoundTypeChecker as TypeChecker
-from src.codegen import Codegen,CodegenError
+from src.typesys import TypeCheckError
+
 TOOL_TIMEOUT=30
 class EntryPointError(Exception):pass
 class SemanticError(Exception):pass
@@ -84,7 +91,7 @@ def compile(source, emit_ir=False, *, policy=DEFAULT_POLICY):
 
 
 def _run_tool(command,stage):
- try:return subprocess.run(command,capture_output=True,text=True,timeout=TOOL_TIMEOUT)
+ try:return subprocess.run(command,capture_output=True,text=True,timeout=TOOL_TIMEOUT,check=False)
  except subprocess.TimeoutExpired as error:raise RuntimeError(f"{stage} timed out after {TOOL_TIMEOUT}s: {os.path.basename(str(error.cmd[0]))}") from error
 def _emit_windows_coff(module,output,triple):
  clang=shutil.which("clang")
@@ -107,7 +114,7 @@ def build_native(ir_code,output="kernel.o"):
 def main_cli():
  if len(sys.argv)<2:print("Usage: python -m src.main file.yad [--ir]");raise SystemExit(1)
  try:
-  source=open(sys.argv[1],encoding="utf-8").read();ir_code=compile(source,"--ir" in sys.argv)
+  source=Path(sys.argv[1]).read_text(encoding="utf-8");ir_code=compile(source,"--ir" in sys.argv)
   if "--ir" not in sys.argv:build_native(ir_code)
  except (OSError,EntryPointError,SemanticError,TypeCheckError,EthicalError,ParserError,LexerError,CodegenError,RuntimeError) as error:print(f"[YADRO] Compilation error: {error}");raise SystemExit(1)
  print("[YADRO] Compilation complete. Code is law.")

@@ -2,13 +2,17 @@ import io
 import json
 import tempfile
 import unittest
-from src.mcp_guard_v2 import run, EXIT_OK, EXIT_POLICY
+from pathlib import Path
+
+from src.mcp_guard_v2 import EXIT_OK, EXIT_POLICY, run
 
 
 class McpGuardTests(unittest.TestCase):
     def manifest(self, data):
-        handle = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
-        json.dump(data, handle); handle.close(); return handle.name
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as handle:
+            json.dump(data, handle)
+        self.addCleanup(Path(handle.name).unlink)
+        return handle.name
 
     def test_pii_exfiltration(self):
         path = self.manifest({"version":"1.0", "tools":[

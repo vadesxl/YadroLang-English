@@ -1,24 +1,53 @@
-# -*- coding: utf-8 -*-
 """Phase 2: bounded, strict, offline verification of Yadro Proof Seal bytes."""
+import hmac
+import json
+import unicodedata
 from dataclasses import dataclass
-import hmac,json,unicodedata
-from src.proof_seal import (MAX_SEAL_BYTES,MAX_CALL_SITES,MAX_ENTRY_POINTS,MAX_ASSUMPTIONS,MAX_SEMANTIC_SET,MAX_IDENTIFIER_BYTES,MAX_PATH_BYTES,MAX_SAFE_INTEGER,SCHEMA,POLICY_VERSION,LLVM_NORMALIZATION_VERSION,ProofSealError,TrustState,CompilerIdentity,SourceSpan,FixpointEvidence,AnalysisEvidence,SubjectBinding,ProofSealCore,ProofSeal,make_assumption,make_call_site,call_site_id,canonical_bytes,seal)
+
+from src.proof_seal import (
+ LLVM_NORMALIZATION_VERSION,
+ MAX_ASSUMPTIONS,
+ MAX_CALL_SITES,
+ MAX_ENTRY_POINTS,
+ MAX_IDENTIFIER_BYTES,
+ MAX_PATH_BYTES,
+ MAX_SAFE_INTEGER,
+ MAX_SEAL_BYTES,
+ MAX_SEMANTIC_SET,
+ POLICY_VERSION,
+ SCHEMA,
+ AnalysisEvidence,
+ CompilerIdentity,
+ FixpointEvidence,
+ ProofSeal,
+ ProofSealCore,
+ ProofSealError,
+ SourceSpan,
+ SubjectBinding,
+ TrustState,
+ call_site_id,
+ canonical_bytes,
+ make_assumption,
+ make_call_site,
+ seal,
+)
+
 MAX_DEPTH=16
 class ProofVerificationError(ValueError):
- code="ЯДРО-П0000"
+ code="YADRO-P0000"
  def __init__(self,message):self.message=message;super().__init__(f"[{self.code}] {message}")
-class ProofReadError(ProofVerificationError):code="ЯДРО-П1001"
-class ProofEncodingError(ProofVerificationError):code="ЯДРО-П1002"
-class ProofDepthError(ProofVerificationError):code="ЯДРО-П1003"
-class ProofDuplicateKeyError(ProofVerificationError):code="ЯДРО-П1004"
-class ProofSyntaxError(ProofVerificationError):code="ЯДРО-П1005"
-class ProofVersionError(ProofVerificationError):code="ЯДРО-П1101"
-class ProofStructureError(ProofVerificationError):code="ЯДРО-П1201"
-class ProofValueError(ProofVerificationError):code="ЯДРО-П1202"
-class ProofOrderingError(ProofVerificationError):code="ЯДРО-П1203"
-class ProofDigestError(ProofVerificationError):code="ЯДРО-П1301"
-class ProofCanonicalError(ProofVerificationError):code="ЯДРО-П1302"
-class ProofReferenceError(ProofVerificationError):code="ЯДРО-П1303"
+class ProofReadError(ProofVerificationError):code="YADRO-P1001"
+class ProofEncodingError(ProofVerificationError):code="YADRO-P1002"
+class ProofDepthError(ProofVerificationError):code="YADRO-P1003"
+class ProofDuplicateKeyError(ProofVerificationError):code="YADRO-P1004"
+class ProofSyntaxError(ProofVerificationError):code="YADRO-P1005"
+class ProofVersionError(ProofVerificationError):code="YADRO-P1101"
+class ProofStructureError(ProofVerificationError):code="YADRO-P1201"
+class ProofValueError(ProofVerificationError):code="YADRO-P1202"
+class ProofOrderingError(ProofVerificationError):code="YADRO-P1203"
+class ProofDigestError(ProofVerificationError):code="YADRO-P1301"
+class ProofCanonicalError(ProofVerificationError):code="YADRO-P1302"
+class ProofReferenceError(ProofVerificationError):code="YADRO-P1303"
 @dataclass(frozen=True,slots=True)
 class VerificationResult:
  valid:bool;verified:bool;schema:str;trust_mode:str;authenticity:str;diagnostic_code:str;message:str

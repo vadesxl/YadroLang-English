@@ -1,5 +1,9 @@
-import hashlib,unittest
+import hashlib
+import unittest
+
 from src.proof_seal import *
+
+
 class ProofSealIdTests(unittest.TestCase):
  def test_module_id_vector(self):
   expected=hashlib.sha256(b"YADRO-MODULE\0en\0abc").hexdigest();self.assertEqual(expected,module_id("en",b"abc"))

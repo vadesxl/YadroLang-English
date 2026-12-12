@@ -1,9 +1,19 @@
-import io,json,tempfile,unittest
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
 from src.guard_cli import run
-from src.mcp_guard_v2 import MAX_BYTES,MAX_TOOLS
+from src.mcp_guard_v2 import MAX_BYTES, MAX_TOOLS
+
+
 class McpV2Tests(unittest.TestCase):
  def manifest(self,data=None,raw=None):
-  f=tempfile.NamedTemporaryFile("w",suffix=".json",delete=False,encoding="utf-8");f.write(raw if raw is not None else json.dumps(data));f.close();return f.name
+  with tempfile.NamedTemporaryFile("w",suffix=".json",delete=False,encoding="utf-8") as handle:
+   handle.write(raw if raw is not None else json.dumps(data))
+  self.addCleanup(Path(handle.name).unlink)
+  return handle.name
  def scan(self,data,fmt=None):
   out,err=io.StringIO(),io.StringIO();args=["mcp","scan",self.manifest(data)]+(["--format",fmt] if fmt else []);code=run(args,out,err);return code,out.getvalue(),err.getvalue()
  def test_unknown_fields_and_capabilities_rejected(self):

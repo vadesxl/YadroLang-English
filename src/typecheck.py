@@ -1,6 +1,18 @@
-# -*- coding: utf-8 -*-
 """Minimal strict inferred type system for YadroLang."""
-from src.syntax import NumberLit,BoolLit,StringLit,Ident,Binary,Call,Let,Assign,Return,If,While
+from src.syntax import (
+ Assign,
+ Binary,
+ BoolLit,
+ Call,
+ Ident,
+ If,
+ Let,
+ NumberLit,
+ Return,
+ StringLit,
+ While,
+)
+
 I64="i64";BOOL="bool";STRING="string";UNKNOWN="unknown"
 class TypeCheckError(Exception):
  def __init__(self,message,code="YADRO-T1000"):self.code=code;super().__init__(f"[{code}] {message}")

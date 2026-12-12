@@ -1,6 +1,7 @@
-# -*- coding: utf-8 -*-
 """Resource-bounded deterministic scanner for Yadro Guard MCP schema v1.0."""
-import argparse,json,sys
+import argparse
+import json
+import sys
 from collections import deque
 from pathlib import Path
 
@@ -85,7 +86,7 @@ def run(argv=None,stdout=sys.stdout,stderr=sys.stderr):
  parser=argparse.ArgumentParser(prog="yadro-guard mcp");parser.add_argument("command",choices=("scan",));parser.add_argument("manifest");parser.add_argument("--format",choices=("text","json","sarif"),default="text");parser.add_argument("--quiet",action="store_true");args=parser.parse_args(argv)
  try:findings,summary=analyze(*load(args.manifest))
  except (OSError,UnicodeError,json.JSONDecodeError,ManifestError) as error:print(f"invalid MCP manifest: {error}",file=stderr);return EXIT_SOURCE
- except Exception as error:print(f"internal MCP scanner error: {error}",file=stderr);return EXIT_INTERNAL
+ except RuntimeError as error:print(f"internal MCP scanner error: {error}",file=stderr);return EXIT_INTERNAL
  if not args.quiet:
   if args.format=="json":print(json.dumps({"findings":findings,"summary":summary},indent=2),file=stdout)
   elif args.format=="sarif":print(json.dumps(sarif(findings,args.manifest),indent=2),file=stdout)

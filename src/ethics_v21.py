@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """YadroLang Ethical Analyzer v2.1.
 
 Finite-lattice, label-preserving interprocedural information-flow analysis.
@@ -7,8 +6,21 @@ There is no runtime monitor: policy is enforced before LLVM code generation.
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from src.syntax import (Program, Function, Return, Let, Assign, If, While,
-                        NumberLit, StringLit, Ident, Binary, Call)
+
+from src.syntax import (
+    Assign,
+    Binary,
+    Call,
+    Function,
+    Ident,
+    If,
+    Let,
+    NumberLit,
+    Program,
+    Return,
+    StringLit,
+    While,
+)
 
 
 class TaintLabel:

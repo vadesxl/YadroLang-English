@@ -4,6 +4,7 @@ import hashlib
 import sys
 from pathlib import Path
 
+
 def digest(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 def main(left,right):
  left_digest,right_digest=digest(left),digest(right)

@@ -1,8 +1,23 @@
-# -*- coding: utf-8 -*-
 """Verified LLVM IR backend with typed storage and injectable symbols."""
 import hashlib
-from llvmlite import ir,binding as llvm
-from src.syntax import Return,Let,Assign,If,While,NumberLit,StringLit,BoolLit,Ident,Binary,Call
+
+from llvmlite import binding as llvm
+from llvmlite import ir
+
+from src.syntax import (
+ Assign,
+ Binary,
+ BoolLit,
+ Call,
+ Ident,
+ If,
+ Let,
+ NumberLit,
+ Return,
+ StringLit,
+ While,
+)
+
 INT,BOOL,BYTE,I32=ir.IntType(64),ir.IntType(1),ir.IntType(8),ir.IntType(32);PTR=BYTE.as_pointer()
 class CodegenError(Exception):pass
 def llvm_type(name):return {"i64":INT,"bool":BOOL,"string":PTR}[name]

@@ -1,7 +1,10 @@
 import unittest
-from src.proof_seal import MAX_SAFE_INTEGER,call_site_id
+
+from src.proof_seal import MAX_SAFE_INTEGER, call_site_id
 from src.proof_seal_verify import *
-from tests.proof_verify_fixtures import parsed,encoded
+from tests.proof_verify_fixtures import encoded, parsed
+
+
 class ProofVerifyStructureTests(unittest.TestCase):
  def test_unknown_and_missing_fields(self):
   value=parsed();value["trust"]["extra"]=1;self.assertEqual(ProofStructureError.code,inspect_bytes(encoded(value)).diagnostic_code)

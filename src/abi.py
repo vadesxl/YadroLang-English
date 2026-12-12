@@ -1,5 +1,7 @@
 """Yadro native ABI v1 symbol contract."""
-import hashlib,re
+import hashlib
+import re
+
 ABI_VERSION=1
 def symbol(kind,name):
  safe=re.sub(r"[^A-Za-z0-9_]","_",name)[:32].strip("_") or "symbol"

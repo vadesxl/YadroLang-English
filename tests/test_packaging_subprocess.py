@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+
 class PackagingSubprocessTests(unittest.TestCase):
     def run_cli(self, *args):
         return subprocess.run([sys.executable, "-m", "src.guard_cli", *args], text=True, capture_output=True, check=False)

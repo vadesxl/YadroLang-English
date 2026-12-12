@@ -1,6 +1,9 @@
 import unittest
+
 from src.proof_seal_verify import *
-from tests.proof_verify_fixtures import parsed,encoded,valid_bytes
+from tests.proof_verify_fixtures import encoded, parsed, valid_bytes
+
+
 class ProofVerifyPreflightTests(unittest.TestCase):
  def test_supported(self):self.assertTrue(inspect_bytes(valid_bytes()).valid)
  def test_future_versions(self):

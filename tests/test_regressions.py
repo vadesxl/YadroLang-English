@@ -1,7 +1,7 @@
 import unittest
 
-from src.main import compile, SemanticError
 from src.ethics import EthicalError
+from src.main import SemanticError, compile
 
 
 class CompilerRegressionTests(unittest.TestCase):

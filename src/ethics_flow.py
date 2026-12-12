@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Sound control-flow joins for Ethical Analyzer v2.1.
 
 PATCH 1-6 (issue #47) - control-flow context (pc_labels). Numbering follows
@@ -10,9 +9,8 @@ issue #47; see docs/analysis/reviewed-flow-fixes.md for the later review.
   PATCH 5: pc-aware summaries - value and effect of a helper inherit caller pc.
   PATCH 6: loop fixpoint folds condition labels into pc + transitive caller PC.
 """
-from src.ethics_v21 import EthicalAnalyzer, AuditEntry, EthicalError
-from src.syntax import (Let, Assign, Return, If, While,
-                        Call, Binary)
+from src.ethics_v21 import AuditEntry, EthicalAnalyzer, EthicalError
+from src.syntax import Assign, Binary, Call, If, Let, Return, While
 
 # Output sinks: take part in the label flow, but do NOT require a mandate (PATCH 1).
 PROGRAM_OUTPUT = frozenset({"print"})

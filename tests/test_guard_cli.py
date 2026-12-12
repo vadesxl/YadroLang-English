@@ -59,6 +59,14 @@ class GuardCliTests(unittest.TestCase):
         self.assertEqual((EXIT_OK, ""), (status, error))
         self.assertEqual([], json.loads(stdout)["runs"][0]["results"])
 
+    def test_sarif_parse_diagnostic_omits_string_literals(self):
+        marker = "private-fixture-text"
+        path = self.file("parse.yad", f'fn "{marker}"() {{ return 0 }}')
+        status, _, error = self.invoke("scan", path, "--format", "sarif")
+        self.assertEqual(EXIT_SOURCE, status)
+        self.assertNotIn(marker, error)
+        self.assertEqual("YADRO-SOURCE", json.loads(error)["runs"][0]["results"][0]["ruleId"])
+
     def test_invalid_policy_has_source_exit(self):
         for fields in ({"version": "9"}, {"sinks": []}, {"sources": {"demo.read": []}},
                        {"sanitizers": {"demo.clean": [[]]}},

@@ -1,7 +1,9 @@
-# -*- coding: utf-8 -*-
 """YadroLang AST and bounded Pratt parser."""
 from dataclasses import dataclass, field
+
 from src.lexer import Kind
+
+
 @dataclass
 class Node: string:int=0
 @dataclass
@@ -39,7 +41,7 @@ class Parser:
  def _current(self):return self.t[self.i]
  def _eat(self,kind=None):
   token=self.t[self.i]
-  if kind and token.kind!=kind:raise ParserError(f"Expected {kind}, received '{token.text}' on {token.string}")
+  if kind and token.kind!=kind:raise ParserError(f"Expected {kind}, received {token.kind.name} on {token.string}")
   self.i+=1;return token
  def parse(self):
   program=Program()
@@ -105,4 +107,4 @@ class Parser:
      if self._current().kind==Kind.COMMA:self._eat()
     self._eat(Kind.RPAREN);return Call(token.string,token.text,args)
    return Ident(token.string,token.text)
-  raise ParserError(f"Unexpected token '{token.text}' on {token.string}")
+  raise ParserError(f"Unexpected token {token.kind.name} on {token.string}")

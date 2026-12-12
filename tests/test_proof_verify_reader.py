@@ -1,7 +1,10 @@
 import unittest
-from src.proof_seal import MAX_SEAL_BYTES,MAX_SAFE_INTEGER
+
+from src.proof_seal import MAX_SAFE_INTEGER, MAX_SEAL_BYTES
 from src.proof_seal_verify import *
 from tests.proof_verify_fixtures import valid_bytes
+
+
 class ProofVerifyReaderTests(unittest.TestCase):
  def test_valid(self):self.assertTrue(verify_bytes(valid_bytes()).valid)
  def test_input_bounds(self):

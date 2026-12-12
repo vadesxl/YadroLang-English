@@ -1,7 +1,7 @@
-# -*- coding: utf-8 -*-
-"""Lexer YadroLang. Turns source text v stream tokens s positions."""
-from enum import Enum, auto
+"""Tokenize YadroLang source and preserve line and column positions."""
 from dataclasses import dataclass
+from enum import Enum, auto
+from types import MappingProxyType
 
 
 class Kind(Enum):
@@ -101,12 +101,12 @@ class Lexer:
         self._step()
         return Token(Kind.STRING, text, line, col)
 
-    _SINGLE_CHARS = {
+    _SINGLE_CHARS = MappingProxyType({
         "(": Kind.LPAREN, ")": Kind.RPAREN, "{": Kind.LBRACE, "}": Kind.RBRACE,
         "[": Kind.LBRACKET, "]": Kind.RBRACKET,
         ",": Kind.COMMA, ";": Kind.SEMI, "+": Kind.PLUS, "-": Kind.MINUS,
         "*": Kind.STAR, "/": Kind.SLASH, ">": Kind.GT, "<": Kind.LT,
-    }
+    })
 
     def _character(self, line, col):
         ch = self._step()
