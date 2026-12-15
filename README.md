@@ -4,6 +4,7 @@
 [![Tests](https://github.com/vadesxl/YadroLang-English/actions/workflows/unit-tests.yml/badge.svg)](https://github.com/vadesxl/YadroLang-English/actions/workflows/unit-tests.yml)
 [![Release](https://img.shields.io/github/v/release/vadesxl/YadroLang-English)](https://github.com/vadesxl/YadroLang-English/releases/latest)
 [![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-blue.svg)](LICENSE)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/vadesxl/YadroLang-English/badge)](https://scorecard.dev/viewer/?uri=github.com/vadesxl/YadroLang-English)
 
 YadroLang English (`yadro-guard`) is an open-source (`GPL-3.0-only`) compile-time policy compiler and static analyzer for `.yad` programs, paired with a deterministic static graph scanner for versioned Yadro MCP security manifests. It compiles `.yad` source files to verified LLVM IR (`llvmlite==0.49.0`) and native object files while checking capability mandates and sensitivity flows statically. [Changelog](CHANGELOG.md) · [Release history](https://github.com/vadesxl/YadroLang-English/releases)
 
