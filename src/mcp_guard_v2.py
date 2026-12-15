@@ -6,6 +6,8 @@ import sys
 from collections import deque
 from pathlib import Path
 
+from src.version import VERSION
+
 EXIT_OK, EXIT_POLICY, EXIT_SOURCE, EXIT_INTERNAL = 0, 2, 3, 4
 LABELS = frozenset({"PII", "Financial", "Health", "Credentials", "Location"})
 CAPABILITIES = frozenset(
@@ -246,7 +248,7 @@ def sarif(findings, path):
                 "tool": {
                     "driver": {
                         "name": "Yadro Guard MCP",
-                        "version": "2.1.0",
+                        "version": VERSION,
                         "rules": rules,
                     }
                 },

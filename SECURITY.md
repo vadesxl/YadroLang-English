@@ -2,7 +2,7 @@
 
 | Version | Security maintenance |
 | --- | --- |
-| Current `main` | Report issues reproducible on the development branch |
+| Current `main` and `v2.2.0` | Supported for security reports |
 | Published `v2.1.0` and earlier tags | Historical release snapshots |
 
 Include the version, checkout SHA, impact and a minimal reproduction when you have a private channel.

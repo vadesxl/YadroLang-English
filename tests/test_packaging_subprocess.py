@@ -18,7 +18,7 @@ class PackagingSubprocessTests(unittest.TestCase):
     def test_version_entry_point(self):
         result = self.run_cli("--version")
         self.assertEqual(0, result.returncode)
-        self.assertIn("2.1.0", result.stdout)
+        self.assertIn("2.2.0", result.stdout)
 
     def test_type_error_is_source_error_not_internal(self):
         path = self.root / "sample.yad"

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from src.guard_cli import run
 from src.mcp_guard_v2 import MAX_BYTES, MAX_TOOLS
+from src.version import VERSION
 
 
 class McpV2Tests(unittest.TestCase):
@@ -38,5 +39,5 @@ class McpV2Tests(unittest.TestCase):
  def test_quiet_preserves_exit_without_output(self):
   path=self.manifest({"version":"1.0","tools":[],"flows":[]});out=io.StringIO();self.assertEqual(0,run(["mcp","scan",path,"--quiet"],out,io.StringIO()));self.assertEqual("",out.getvalue())
  def test_sarif_is_valid_for_zero_findings(self):
-  code,out,_=self.scan({"version":"1.0","tools":[],"flows":[]},"sarif");payload=json.loads(out);self.assertEqual(0,code);self.assertEqual("2.1.0",payload["version"]);self.assertEqual([],payload["runs"][0]["results"])
+  code,out,_=self.scan({"version":"1.0","tools":[],"flows":[]},"sarif");payload=json.loads(out);self.assertEqual(0,code);self.assertEqual("2.1.0",payload["version"]);self.assertEqual(VERSION,payload["runs"][0]["tool"]["driver"]["version"]);self.assertEqual([],payload["runs"][0]["results"])
 if __name__=="__main__":unittest.main()
