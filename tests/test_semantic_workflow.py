@@ -80,7 +80,10 @@ class ReleaseWorkflowTests(unittest.TestCase):
                 self.assertNotRegex(workflow.name, r"^release-v")
                 contents = workflow.read_text(encoding="utf-8")
                 self.assertIn("\npermissions:\n  contents: read\n", contents)
-                expected_writes = ["contents: write"] if workflow.name == "release.yml" else []
+                expected_writes = {
+                    "release.yml": ["contents: write"],
+                    "scorecard.yml": ["security-events: write", "id-token: write"],
+                }.get(workflow.name, [])
                 self.assertEqual(re.findall(r"(?m)^\s+(\w[\w-]*: write)$", contents), expected_writes)
                 for action in re.findall(r"(?m)^\s*-? ?uses: (.+)$", contents):
                     if not action.startswith("./"):

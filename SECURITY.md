@@ -2,16 +2,16 @@
 
 | Version | Security maintenance |
 | --- | --- |
-| Current `main` | Report issues reproducible on the development branch |
+| Current `main` and `v2.2.0` | Supported for security reports |
 | Published `v2.1.0` and earlier tags | Historical release snapshots |
 
 Include the version, checkout SHA, impact and a minimal reproduction when you have a private channel.
 
 ## Reporting a vulnerability
 
-GitHub Private Vulnerability Reporting is currently disabled for this repository. When a **Report a vulnerability** button is available, use it to open a private report. [GitHub Security Advisories](https://github.com/vadesxl/YadroLang-English/security/advisories)
+GitHub Private Vulnerability Reporting is enabled for this repository. Use the **Report a vulnerability** button under GitHub Security Advisories to open a private report. [GitHub Security Advisories](https://github.com/vadesxl/YadroLang-English/security/advisories)
 
-Use the repository's public issue tracker to request a private reporting channel from the maintainers if the button is unavailable. Keep the initial request generic and omit affected paths, reproduction details, credentials and sensitive input. The repository has no published security email address. [Repository issues](https://github.com/vadesxl/YadroLang-English/issues)
+If the private reporting form is unavailable for any reason, open a generic request in the repository issue tracker asking maintainers for a private contact channel without posting affected paths, reproduction steps, credentials, or sensitive inputs. [Repository issues](https://github.com/vadesxl/YadroLang-English/issues)
 
 ## Analysis scope
 

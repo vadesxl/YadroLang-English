@@ -11,8 +11,8 @@ class VersionPolicyTests(unittest.TestCase):
     def test_version_is_stable_everywhere(self):
         output = io.StringIO()
         self.assertEqual(0, run(["--version"], output, io.StringIO()))
-        self.assertEqual("2.1.0", output.getvalue().strip())
-        self.assertEqual("2.1.0", VERSION)
+        self.assertEqual("2.2.0", output.getvalue().strip())
+        self.assertEqual("2.2.0", VERSION)
 
     def test_invalid_policy_is_rejected(self):
         for field in ({"oops": 1}, {"sources": {"net.send": "PII"}}):

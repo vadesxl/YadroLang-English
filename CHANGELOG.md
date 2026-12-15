@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## [2.2.0] - 2026-12-15
 
-- Scoped the project to the compiler, source CLI, static MCP scanner and standalone Proof Seal libraries.
-- Locked the runtime, test and build dependencies to published wheels with SHA-256 hashes.
-- Made release publication use the archived package from the verified tag's workflow run.
+- Scoped the repository to the open-source YadroLang compiler, source CLI (`yadro-guard`), static MCP manifest scanner (`yadro-guard-mcp`), and standalone Proof Seal libraries under `GPL-3.0-only`.
+- Hardened interprocedural sensitivity and return-path analysis, immutable `Policy` configuration, bounded MCP manifest parsing, diagnostic sanitization, and Proof Seal validation.
+- Locked runtime, test, and build dependencies to published wheels (`llvmlite==0.49.0`) with SHA-256 hashes; aligned Proof Seal default `llvm_compatibility` (`llvmlite-0.49`) and `yadro-guard-mcp` SARIF driver version with `src.version.VERSION`.
+- Pinned GitHub Actions to 40-character commit SHAs, added the OpenSSF Scorecard workflow (`scorecard.yml`), enabled Private Vulnerability Reporting in `SECURITY.md`, and made release publication use verified tag workflow artifacts.
 
 ## [2.1.0] - 2026-07-10
 
