@@ -223,7 +223,7 @@ class CompilerIdentity:
     frontend: str
     semantic_surface: str
     evidence_algorithm: str = "yadro-evidence-1.0"
-    llvm_compatibility: str = "llvmlite-0.43"
+    llvm_compatibility: str = "llvmlite-0.49"
 
     def __post_init__(self):
         if self.name != "yadro-guard":

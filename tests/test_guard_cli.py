@@ -53,7 +53,7 @@ class GuardCliTests(unittest.TestCase):
         self.assertIn("PII", result["message"]["text"])
         location = result["locations"][0]["physicalLocation"]
         self.assertEqual(3, location["region"]["startLine"])
-        self.assertEqual(Path(source).as_uri(), location["artifactLocation"]["uri"])
+        self.assertEqual(Path(source).resolve().as_uri(), location["artifactLocation"]["uri"])
         good = self.file("good.yad", "fn main() { return 0 }")
         status, stdout, error = self.invoke("scan", good, "--format", "sarif")
         self.assertEqual((EXIT_OK, ""), (status, error))
