@@ -1,6 +1,7 @@
 import unittest
-from src.main import compile
+
 from src.ethics import EthicalError
+from src.main import compile
 
 
 class FlowFixpointTests(unittest.TestCase):

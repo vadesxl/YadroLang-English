@@ -1,7 +1,11 @@
 import unittest
+
 from llvmlite import binding as llvm
+
 from src.main import compile
 from src.typesys import TypeCheckError
+
+
 class TypesAndLLVMTests(unittest.TestCase):
  def verified(self,source):text=compile(source);module=llvm.parse_assembly(text);module.verify();return text
  def test_bool_literals(self):self.verified("fn main() { let x = true if x { return 1 } else { return 0 } }")

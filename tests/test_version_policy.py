@@ -1,10 +1,22 @@
-import io,json,tempfile,unittest
-from src.guard import VERSION,run
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from src.guard_cli import VERSION, run
+
+
 class VersionPolicyTests(unittest.TestCase):
- def test_version_is_stable_everywhere(self):
-  out=io.StringIO();self.assertEqual(0,run(["--version"],out,io.StringIO()));self.assertEqual("2.1.0",out.getvalue().strip());self.assertEqual("2.1.0",VERSION)
- def test_unknown_policy_field_fails_closed(self):
-  f=tempfile.NamedTemporaryFile("w",suffix=".json",delete=False);json.dump({"version":"1.0","oops":1},f);f.close();self.assertEqual(3,run(["policy","check",f.name],io.StringIO(),io.StringIO()))
- def test_builtin_collision_fails_closed(self):
-  f=tempfile.NamedTemporaryFile("w",suffix=".json",delete=False);json.dump({"version":"1.0","sources":{"net.send":"PII"}},f);f.close();self.assertEqual(3,run(["policy","check",f.name],io.StringIO(),io.StringIO()))
-if __name__=="__main__":unittest.main()
+    def test_version_is_stable_everywhere(self):
+        output = io.StringIO()
+        self.assertEqual(0, run(["--version"], output, io.StringIO()))
+        self.assertEqual("2.1.0", output.getvalue().strip())
+        self.assertEqual("2.1.0", VERSION)
+
+    def test_invalid_policy_is_rejected(self):
+        for field in ({"oops": 1}, {"sources": {"net.send": "PII"}}):
+            with self.subTest(field=field), tempfile.TemporaryDirectory() as directory:
+                policy = Path(directory) / "policy.json"
+                policy.write_text(json.dumps({"version": "1.0", **field}), encoding="utf-8")
+                self.assertEqual(3, run(["policy", "check", str(policy)], io.StringIO(), io.StringIO()))

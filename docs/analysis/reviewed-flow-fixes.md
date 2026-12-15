@@ -10,7 +10,6 @@ Return-path code and tests come from `restore-return-path-soundness` at `e65241a
 - Return, parameter-leak and caller-PC summaries converge together, including transitive helper effects that become visible after PC summaries change.
 - Sensitive numeric entry results are rejected before LLVM IR. The native wrapper prints the entry result outside the source body, so both direct and implicit return labels require an output check. `audit` checks this output too and is conservative when inferred types are unavailable.
 - Helpers must return on every path before the LLVM backend is created. The entry function keeps its documented implicit zero return.
-- The CRLF word-list test normalizes its initial fixture before converting to CRLF, avoiding an unintended CRCRLF file on Windows. Runtime integrity validation is unchanged.
 
 ## Regressions
 

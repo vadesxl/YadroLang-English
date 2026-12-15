@@ -1,0 +1,85 @@
+name: Publish release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  release-ref:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.11'
+      - name: Check release tag and package version
+        run: |
+          if [[ "$GITHUB_REF_TYPE" != tag ]]; then
+            echo '::error::Run this workflow on an existing version tag.'
+            exit 1
+          fi
+          version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          test "$GITHUB_REF_NAME" = "v$version"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+  # These job-level calls use the caller commit before any checkout. Keep this
+  # spelling until released actionlint supports GitHub's self-repository syntax.
+  compiler:
+    needs: release-ref
+    uses: ./.github/workflows/run.yml  # zizmor: ignore[self-repository]
+  regression:
+    needs: release-ref
+    uses: ./.github/workflows/unit-tests.yml  # zizmor: ignore[self-repository]
+  native-abi:
+    needs: release-ref
+    uses: ./.github/workflows/native-abi.yml  # zizmor: ignore[self-repository]
+  parity:
+    needs: release-ref
+    uses: ./.github/workflows/semantic-parity.yml  # zizmor: ignore[self-repository]
+  benchmarks:
+    needs: release-ref
+    uses: ./.github/workflows/benchmarks.yml  # zizmor: ignore[self-repository]
+  package:
+    needs: release-ref
+    uses: ./.github/workflows/package-smoke.yml  # zizmor: ignore[self-repository]
+  release:
+    environment: release
+    needs: [release-ref, compiler, regression, native-abi, parity, benchmarks, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact-id }}
+          path: ${{ runner.temp }}/yadro-dist
+          digest-mismatch: error
+      - name: Publish tested artifacts for the verified tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/yadro-dist"
+          test "$(cat SOURCE_COMMIT)" = "$GITHUB_SHA"
+          sha256sum --check SHA256SUMS
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists."
+            exit 0
+          fi
+          refs=$(git ls-remote --exit-code "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_REF" "$GITHUB_REF^{}")
+          tag_sha=$(awk -v ref="$GITHUB_REF" '$2 == ref { tag = $1 } $2 == ref "^{}" { peeled = $1 } END { print (peeled ? peeled : tag) }' <<< "$refs")
+          if [[ "$tag_sha" != "$GITHUB_SHA" ]]; then
+            echo '::error::The release tag changed after this workflow started.'
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --target "$GITHUB_SHA" --generate-notes \
+            ./*.whl ./*.tar.gz ./SHA256SUMS ./SOURCE_COMMIT

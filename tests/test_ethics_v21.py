@@ -1,7 +1,8 @@
 import unittest
-from src.main import compile
-from src.ethics import EthicalError, EthicalAnalyzer
+
+from src.ethics import EthicalAnalyzer, EthicalError
 from src.lexer import Lexer
+from src.main import compile
 from src.syntax import Parser
 
 

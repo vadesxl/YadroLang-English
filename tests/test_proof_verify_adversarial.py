@@ -1,7 +1,12 @@
-import hashlib,json,random,unittest
+import hashlib
+import json
+import random
+import unittest
+
 from src.proof_seal import call_site_id
 from src.proof_seal_verify import *
-from tests.proof_verify_fixtures import valid_bytes,parsed
+from tests.proof_verify_fixtures import parsed, valid_bytes
+
 
 def escaped(value):return (json.dumps(value,ensure_ascii=True,sort_keys=True,separators=(",",":"))+"\n").encode("ascii")
 def utf8(value):return (json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":"))+"\n").encode("utf-8")
@@ -12,7 +17,7 @@ def refresh_call_id(value):
 
 class ProofVerifyAdversarialTests(unittest.TestCase):
  def test_deterministic_mutation_corpus(self):
-  original=valid_bytes();rng=random.Random(731);cases=[original[:i] for i in sorted(set((1,2,8,32,len(original)//2,len(original)-1)))]
+  original=valid_bytes();rng=random.Random(731);cases=[original[:i] for i in sorted({1,2,8,32,len(original)//2,len(original)-1})]
   for _ in range(40):
    data=bytearray(original);index=rng.randrange(len(data));data[index]=rng.choice(b'{}[]"\\0123456789abcdef');cases.append(bytes(data))
   for data in cases:

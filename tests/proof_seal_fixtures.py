@@ -1,4 +1,5 @@
 from src.proof_seal import *
+
 ZERO="0"*64
 ONE="1"*64
 def minimal_core():

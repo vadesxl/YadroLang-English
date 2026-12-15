@@ -1,6 +1,10 @@
-import json,unittest
+import json
+import unittest
+
 from src.proof_seal import *
-from tests.proof_seal_fixtures import minimal_core,rich_core
+from tests.proof_seal_fixtures import minimal_core, rich_core
+
+
 class ProofSealCanonicalTests(unittest.TestCase):
  def test_minimal_bytes_are_stable(self):
   first=canonical_bytes(minimal_core());second=canonical_bytes(minimal_core());self.assertEqual(first,second);self.assertTrue(first.endswith(b"\n"));self.assertNotIn(b" ",first)

@@ -1,6 +1,9 @@
 import unittest
+
 from src.main import compile
 from src.typesys import TypeCheckError
+
+
 class ReturnPathTests(unittest.TestCase):
  def test_helper_missing_return_is_rejected(self):
   with self.assertRaisesRegex(TypeCheckError,"YADRO-T2204"):compile("fn helper(x) { if x > 0 { return 1 } } fn main() { return helper(1) }")

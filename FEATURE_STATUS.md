@@ -1,13 +1,12 @@
 # Feature status
 
-## Implemented
-Functions, variables, recursion, if/else, while, i64/bool inference, direct string printing, LLVM IR/native objects, capability mandates, explicit/implicit multi-label analysis, strict declassification, JSON/SARIF CLI, custom JSON policies, Yadro MCP tool-graph scanning, cross-platform CI.
+| Area | Current support |
+| --- | --- |
+| Language and compiler | Functions, typed locals, recursion, branches, loops, restricted string printing, LLVM verification and native object emission |
+| Source policy | Capability mandates, explicit and control-flow sensitivity analysis, label-specific declassification and custom JSON policies |
+| CLI | Source scan, compile, audit and policy validation. Text, JSON and SARIF scan output. Installed console entry points |
+| MCP analysis | Versioned Yadro graph schema, bounded sensitivity propagation and a configurable excessive-capability heuristic |
+| Proof Seal | Typed evidence model, canonical serialization and unsigned byte verification as library functions |
+| CI | Compiler examples, regression tests, native smoke, locked package builds, benchmarks and semantic contract checks |
 
-## Experimental
-Type inference across recursive call graphs, MCP excessive-agency heuristics, audit evidence format, external ABI v1.
-
-## Planned
-Runtime ABI library, signed evidence, official framework adapters, packaging/binaries, richer string and memory model, benchmark baselines.
-
-## Not supported
-GC, VM/interpreter runtime, arbitrary vendor MCP manifest import, dynamic policy changes, arbitrary string storage/return, full memory ownership, microarchitectural side-channel proof.
+The language and policy analysis remain experimental. Future work includes an external runtime ABI library, integrated Proof Seal generation, authenticated evidence and a richer string and memory model. [Engineering roadmap](ROADMAP.md) · [Threat model](THREAT_MODEL.md)

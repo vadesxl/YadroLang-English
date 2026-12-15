@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Behavioral regressions for the issue #47 leaks (control-flow aware).
 
 `test_patches_quick.py` used to only grep for strings in the compiler source
@@ -12,8 +11,8 @@ Holes (from AUDIT_REPORT section 2.2):
 """
 import unittest
 
-from src.main import compile
 from src.ethics import EthicalError
+from src.main import compile
 
 
 class EthicsGapTests(unittest.TestCase):

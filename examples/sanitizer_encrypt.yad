@@ -7,6 +7,6 @@ fn secure_payment() requires [NetworkAccess] {
     return net.send(safe)
 }
 
-fn main() {
+fn main() requires [NetworkAccess] {
     return secure_payment()
 }

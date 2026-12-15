@@ -1,6 +1,10 @@
-import dataclasses,unittest
+import dataclasses
+import unittest
+
 from src.proof_seal import *
-from tests.proof_seal_fixtures import minimal_core,rich_core,ZERO
+from tests.proof_seal_fixtures import ZERO, minimal_core, rich_core
+
+
 class ProofSealModelTests(unittest.TestCase):
  def test_minimal_and_rich_models(self):
   self.assertEqual((),minimal_core().analysis.call_sites);self.assertEqual("unsigned",minimal_core().trust.mode)

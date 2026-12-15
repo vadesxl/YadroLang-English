@@ -1,26 +1,9 @@
-# Yadro Guard v2.1.0 final technical audit
+# Technical audit scope
 
-## Verdict
-Commercial MVP criteria are met for the documented scope. No known critical or high soundness defect remains in the tested source/policy/MCP analysis paths.
+The checked-in suite covers capability mandates, multi-label flow and declassification, return paths, type inference and verified LLVM IR. Source CLI checks use reason-specific diagnostics. Native ABI checks link C test fixtures and exercise the resulting programs. Package smoke runs the installed console entry points outside the checkout.
 
-## Verified controls
-- Label-specific declassification and concrete multi-label interprocedural summaries.
-- PC-label implicit flow, branch joins, loop-carried labels, and bounded fixpoints.
-- Strict inferred i64/bool types, restricted strings, stable diagnostics, and unreachable checks.
-- LLVM ABI v1 mangling, extern signature validation, terminator-safe generation, and module verification.
-- Isolated custom policies; text, JSON, SARIF; stable exit codes.
-- Yadro MCP schema scanning for PII/credential flows and excessive agency.
-- Deterministic fuzz corpus and green Ubuntu, macOS, Windows suites.
+The MCP scanner checks the declared Yadro v1.0 graph and the configured capability threshold. Its tests cover malformed fields, cyclic graphs, policy overrides and deterministic diagnostics. [MCP schema](MCP_SCHEMA.md)
 
-## Measured baseline
-Compile 1.4378 ms median; Ethical Analyzer 0.1742 ms; MCP scan 0.4222 ms on GitHub-hosted Ubuntu/Python 3.11.15.
+Benchmark results describe the recorded environment and sample sizes. [Benchmarks](BENCHMARKS.md)
 
-## Medium/low residual risks
-- External ABI runtime implementations and sanitizer assurance remain deployment responsibilities.
-- Dynamic i64 overflow is not comprehensively trapped.
-- String storage/return and a formal ownership model are not supported.
-- MCP scanner accepts the Yadro v1 schema, not arbitrary vendor manifests.
-- Frontends remain duplicated, with parity enforced by mirrored engineering rather than a shared core.
-
-## Release recommendation
-Publish v2.1.0 as a commercial MVP and recruit design partners. Do not market it as a complete general-purpose systems language or universal MCP importer.
+The threat model defines the analyzed source and manifest behaviors and the assumptions on external code, runtime and the toolchain. Report results with the source commit, platform and dependency versions so the checks can be reproduced. [Threat model](THREAT_MODEL.md) · [Contributing](CONTRIBUTING.md)

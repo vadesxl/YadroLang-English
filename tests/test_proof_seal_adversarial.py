@@ -1,6 +1,10 @@
-import dataclasses,unittest
+import dataclasses
+import unittest
+
 from src.proof_seal import *
-from tests.proof_seal_fixtures import minimal_core,ZERO
+from tests.proof_seal_fixtures import ZERO, minimal_core
+
+
 class ProofSealAdversarialTests(unittest.TestCase):
  def test_non_nfc_and_controls(self):
   for value in ("e\u0301","bad\x00name","bad\x01name"):
@@ -8,18 +12,18 @@ class ProofSealAdversarialTests(unittest.TestCase):
  def test_invalid_unicode_scalars_are_controlled_everywhere(self):
   for bad in ("\ud800","\udfff","\udfff\ud800"):
    cases=(
-    lambda:SourceSpan(bad,0,0,0),
-    lambda:CompilerIdentity("yadro-guard",bad,"en","1.0"),
-    lambda:SubjectBinding(POLICY_VERSION,LLVM_NORMALIZATION_VERSION,ZERO,ZERO,ZERO,ZERO,bad,"elf-object"),
-    lambda:make_assumption(bad,"i64()",None,"identity",False,"call",False),
-    lambda:canonical_strings((bad,),"labels"),
-    lambda:call_site_id("en",ZERO,bad,"callee","call",0,0,0),
-    lambda:call_site_id("en",ZERO,"caller",bad,"call",0,0,0),
+    lambda bad:SourceSpan(bad,0,0,0),
+    lambda bad:CompilerIdentity("yadro-guard",bad,"en","1.0"),
+    lambda bad:SubjectBinding(POLICY_VERSION,LLVM_NORMALIZATION_VERSION,ZERO,ZERO,ZERO,ZERO,bad,"elf-object"),
+    lambda bad:make_assumption(bad,"i64()",None,"identity",False,"call",False),
+    lambda bad:canonical_strings((bad,),"labels"),
+    lambda bad:call_site_id("en",ZERO,bad,"callee","call",0,0,0),
+    lambda bad:call_site_id("en",ZERO,"caller",bad,"call",0,0,0),
    )
    for case in cases:
     with self.subTest(codepoints=[hex(ord(ch)) for ch in bad]):
-     with self.assertRaises(ProofSealError) as first:case()
-     with self.assertRaises(ProofSealError) as second:case()
+     with self.assertRaises(ProofSealError) as first:case(bad)
+     with self.assertRaises(ProofSealError) as second:case(bad)
      self.assertEqual(str(first.exception),str(second.exception));self.assertNotIn(bad,str(first.exception))
  def test_valid_non_bmp_scalars(self):
   for text in ("caller-🚀","caller-𐐷"):
