@@ -40,4 +40,11 @@ class McpV2Tests(unittest.TestCase):
   path=self.manifest({"version":"1.0","tools":[],"flows":[]});out=io.StringIO();self.assertEqual(0,run(["mcp","scan",path,"--quiet"],out,io.StringIO()));self.assertEqual("",out.getvalue())
  def test_sarif_is_valid_for_zero_findings(self):
   code,out,_=self.scan({"version":"1.0","tools":[],"flows":[]},"sarif");payload=json.loads(out);self.assertEqual(0,code);self.assertEqual("2.1.0",payload["version"]);self.assertEqual(VERSION,payload["runs"][0]["tool"]["driver"]["version"]);self.assertEqual([],payload["runs"][0]["results"])
+ def test_readme_mcp_leak_fixture_reports_finding(self):
+  fixture=Path(__file__).resolve().parent/"fixtures"/"mcp-leak.json"
+  out,err=io.StringIO(),io.StringIO()
+  code=run(["mcp","scan",str(fixture)],out,err)
+  self.assertEqual(2,code)
+  self.assertIn("YADRO-MCP-2301",out.getvalue())
+  self.assertIn("http_post",out.getvalue())
 if __name__=="__main__":unittest.main()
