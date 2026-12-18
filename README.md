@@ -8,6 +8,105 @@
 
 YadroLang English (`yadro-guard`) is an open-source (`GPL-3.0-only`) compile-time policy compiler and static analyzer for `.yad` programs, paired with a deterministic static graph scanner for versioned Yadro MCP security manifests. It compiles `.yad` source files to verified LLVM IR (`llvmlite==0.49.0`) and native object files while checking capability mandates and sensitivity flows statically. [Changelog](CHANGELOG.md) · [Release history](https://github.com/vadesxl/YadroLang-English/releases)
 
+## Example: compile-time and MCP graph interception
+
+```mermaid
+flowchart LR
+  A[".yad source"] --> B["Lexer and Parser"]
+  B --> C["Type and Return-Path Checker"]
+  C --> D["Ethical Analyzer (Mandates, Taint, PC-Label)"]
+  D -->|Leak or Missing Mandate| E["Blocked: exit 2 (YADRO-E2301 / E2302)"]
+  D -->|Safe or Sanitized| F["Verified LLVM IR -> Native .o"]
+```
+
+Every output below comes directly from running `yadro-guard` on files in `examples/` and `tests/fixtures/` inside this repository.
+
+1. **Direct PII leak blocked (`examples/leak.yad`):** `leak()` holds `[NetworkAccess]`, so capability checks alone pass, yet un-sanitized `user.data()` reaches `net.send`:
+
+```text
+fn leak() requires [NetworkAccess] {
+    let profile = user.data()
+    return net.send(profile)
+}
+```
+
+```bash
+yadro-guard scan examples/leak.yad
+```
+
+```text
+examples/leak.yad:7: [YADRO-E2301] Data leak (line 7): PII data reaches sink 'net.send' without an allowed sanitizer.
+# exit code: 2 (LLVM IR and object file are not emitted)
+```
+
+2. **Implicit control-flow leak blocked (`examples/implicit_flow_leak.yad`):** `net.send(1)` sends only a constant `1`, but executes under a PII branch condition (`if profile > 0`), caught via PC-label tracking:
+
+```text
+fn spy() requires [NetworkAccess] {
+    let profile = user.data()
+    if profile > 0 {
+        net.send(1)
+    }
+    return 0
+}
+```
+
+```bash
+yadro-guard scan examples/implicit_flow_leak.yad
+```
+
+```text
+examples/implicit_flow_leak.yad:8: [YADRO-E2302] Implicit information flow (line 8): sink 'net.send' is controlled by sensitive data (PII).
+# exit code: 2
+```
+
+3. **Sanitized flow allowed with audit trail (`examples/safe.yad`):** passing the same data through `anonymize(profile)` clears the leak finding and records a `[SANITIZED]` trail:
+
+```text
+fn export() requires [NetworkAccess] {
+    let profile = user.data()
+    let clean = anonymize(profile)
+    return net.send(clean)
+}
+```
+
+```bash
+yadro-guard audit examples/safe.yad
+```
+
+```text
+============================================================
+YADROLANG ETHICAL ANALYZER v2.1 - AUDIT REPORT
+============================================================
+[SANITIZED] PII: anonymize ->  -> declassified (line 7)
+Findings: 1
+# exit code: 0
+```
+
+4. **Static MCP tool-graph leak blocked (`tests/fixtures/mcp-leak.json`):** propagating `PII` from `read_profile` across a declared flow edge into `http_post` (`NetworkAccess`):
+
+```json
+{
+  "version": "1.0",
+  "tools": [
+    {"name": "read_profile", "labels": ["PII"]},
+    {"name": "http_post", "capabilities": ["NetworkAccess"]}
+  ],
+  "flows": [
+    ["read_profile", "http_post"]
+  ]
+}
+```
+
+```bash
+yadro-guard mcp scan tests/fixtures/mcp-leak.json
+```
+
+```text
+YADRO-MCP-2301: Sensitive data reaches privileged MCP tool 'http_post'
+# exit code: 2
+```
+
 ## What is implemented now
 
 - **Language and LLVM compiler (`src/lexer.py`, `src/syntax.py`, `src/typesys.py`, `src/typesound.py`, `src/codegen.py`, `src/codegen_verified.py`, `src/abi.py`):** Functions, local variables, assignment, recursion, `if/else`, `while`, inferred `i64` and `bool` types, restricted string printing, return-path enforcement on all helper paths, LLVM IR verification on compile, and native `.o` object emission. [Type system](TYPE_SYSTEM.md) · [Native ABI](ABI.md)
@@ -48,9 +147,10 @@ python -m src.guard_cli scan examples/leak.yad --format json
 yadro-guard audit examples/safe.yad --format json
 yadro-guard policy check policies/example.json
 yadro-guard mcp scan tests/fixtures/mcp-clean.json --format json
+yadro-guard mcp scan tests/fixtures/mcp-leak.json --format json
 ```
 
-The leak fixture exits with code `2` and emits `YADRO-E2301` on stderr. The safe fixture exercises the analyzer's declared sanitizer model. [Policy specification](POLICY_SPEC.md) · [Diagnostics](DIAGNOSTICS.md)
+The leak fixture exits with code `2` and emits `YADRO-E2301` on stderr. `tests/fixtures/mcp-leak.json` exits with code `2` and emits `YADRO-MCP-2301` on stdout. The safe fixture exercises the analyzer's declared sanitizer model. [Policy specification](POLICY_SPEC.md) · [Diagnostics](DIAGNOSTICS.md)
 
 The MCP scanner computes a bounded label fixpoint over declared graph edges and reports flows into privileged tools and tools that reach the configured capability threshold. The installed package also provides the `yadro-guard-mcp` console entry point. [MCP manifest schema](MCP_SCHEMA.md)
 

@@ -1,0 +1,10 @@
+{
+  "version": "1.0",
+  "tools": [
+    {"name": "read_profile", "labels": ["PII"]},
+    {"name": "http_post", "capabilities": ["NetworkAccess"]}
+  ],
+  "flows": [
+    ["read_profile", "http_post"]
+  ]
+}

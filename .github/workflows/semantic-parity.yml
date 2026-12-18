@@ -11,7 +11,7 @@ permissions:
   contents: read
 env:
   COUNTERPART_REPOSITORY: vadesxl/YadroLang
-  COUNTERPART_PIN: 618380186c4a65cdf5b762c983947a7f75f9be5c
+  COUNTERPART_PIN: 7b33568b87c73cb686e077182bd275220d547204
 jobs:
   snapshot-parity:
     runs-on: ubuntu-latest
